@@ -20,7 +20,7 @@ function modChrome_beezDivision($module, &$params, &$attribs)
 	if (!empty ($module->content)) : ?>
 		<div class="moduletable<?php echo htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_COMPAT, 'UTF-8'); ?>">
 		<?php if ($module->showtitle) : ?>
-			<h<?php echo $headerLevel; ?>><?php echo $module->title; ?></h<?php echo $headerLevel; ?>>
+			<h<?php echo $headerLevel; ?>><?php echo htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false); ?></h<?php echo $headerLevel; ?>>
 		<?php endif; ?>
 		<?php echo $module->content; ?></div>
 	<?php endif;
@@ -40,7 +40,7 @@ function modChrome_beezHide($module, &$params, &$attribs)
 
 <div
 	class="moduletable_js <?php echo htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_COMPAT, 'UTF-8');?>"><?php if ($module->showtitle) : ?>
-<h<?php echo $headerLevel; ?> class="js_heading"> <?php echo $module->title; ?> <a href="#"
+<h<?php echo $headerLevel; ?> class="js_heading"> <?php echo htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false); ?> <a href="#"
 	title="<?php echo JText::_('TPL_BEEZ3_CLICK'); ?>"
 	onclick="auf('module_<?php echo $module->id; ?>'); return false"
 	class="opencloselink" id="link_<?php echo $module->id?>"> <span
@@ -86,7 +86,7 @@ function modChrome_beezTabs($module, $params, $attribs)
 
 		foreach ($modules as $rendermodule)
 		{
-			echo '<li class="tab"><a href="#" id="link_'.$rendermodule->id.'" class="linkopen" onclick="tabshow(\'module_'. $rendermodule->id.'\');return false">'.$rendermodule->title.'</a></li>';
+			echo '<li class="tab"><a href="#" id="link_'.$rendermodule->id.'" class="linkopen" onclick="tabshow(\'module_'. $rendermodule->id.'\');return false">' . htmlspecialchars($rendermodule->title, ENT_QUOTES, 'UTF-8', false) . '</a></li>';
 		}
 		echo '</ul>';
 		$counter = 0;

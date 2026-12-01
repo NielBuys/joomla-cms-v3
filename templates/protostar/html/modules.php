@@ -48,7 +48,7 @@ function modChrome_well($module, &$params, &$attribs)
 
 			if ($module->showtitle)
 			{
-				echo '<' . $headerTag . ' class="' . $headerClass . '">' . $module->title . '</' . $headerTag . '>';
+				echo '<' . $headerTag . ' class="' . $headerClass . '">' . htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false) . '</' . $headerTag . '>';
 			}
 
 			echo $module->content;
