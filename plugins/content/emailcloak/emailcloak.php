@@ -54,7 +54,7 @@ class PlgContentEmailcloak extends JPlugin
 	 */
 	protected function _getPattern ($link, $text)
 	{
-		$pattern = '~(?:<a ([^>]*)href\s*=\s*"mailto:' . $link . '"([^>]*))>' . $text . '</a>~i';
+		$pattern = '~(?:<a\s([^<>]*)href\s*=\s*"mailto:' . $link . '"([^<>]*))>' . $text . '</a>~i';
 
 		return $pattern;
 	}
@@ -83,6 +83,91 @@ class PlgContentEmailcloak extends JPlugin
 		}
 
 		return $jsEmail;
+	}
+
+	/**
+	 * Replace all matches of a pattern in one pass.
+	 *
+	 * A single pass keeps the runtime linear in the length of the text. Searching the text again from
+	 * its start after every replacement is quadratic.
+	 *
+	 * @param   string    $pattern   The regular expression.
+	 * @param   string    $text      The text to search in.
+	 * @param   callable  $callback  Receives the groups of a match and returns its replacement.
+	 *
+	 * @return  string
+	 *
+	 * @since   3.12.2
+	 */
+	private function replaceAll($pattern, $text, $callback)
+	{
+		$result = preg_replace_callback($pattern, $callback, $text);
+
+		if ($result !== null)
+		{
+			return $result;
+		}
+
+		/*
+		 * A PCRE error, for example the backtracking limit on a piece of junk, stops the single pass. Replace
+		 * match by match instead; where a search fails, keep the text up to the next space or tag and go on
+		 * behind it, so the addresses around the junk are still cloaked. After a few failures in a row the
+		 * rest of the text is kept as it is, so a text full of junk does not run into the limit again and again.
+		 */
+		$result   = '';
+		$offset   = 0;
+		$length   = strlen($text);
+		$failures = 0;
+
+		while ($offset < $length)
+		{
+			$found = preg_match($pattern, $text, $match, PREG_OFFSET_CAPTURE, $offset);
+
+			if ($found === 0)
+			{
+				break;
+			}
+
+			if ($found === false)
+			{
+				if (++$failures >= 5)
+				{
+					break;
+				}
+
+				$skip    = min($length, $offset + 1 + strcspn($text, " \t\r\n<", $offset + 1));
+				$result .= substr($text, $offset, $skip - $offset);
+				$offset  = $skip;
+
+				continue;
+			}
+
+			$failures = 0;
+
+			$groups = array();
+
+			foreach ($match as $key => $group)
+			{
+				$groups[$key] = $group[0];
+			}
+
+			$result .= substr($text, $offset, $match[0][1] - $offset) . $callback($groups);
+			$offset  = $match[0][1] + strlen($match[0][0]);
+
+			// An empty match must not stop the search at the same place
+			if ($match[0][0] === '')
+			{
+				if ($offset >= $length)
+				{
+					break;
+				}
+
+				$result .= $text[$offset];
+				$offset++;
+			}
+		}
+
+		return $result . substr($text, $offset);
 	}
 
 	/**
@@ -123,7 +208,15 @@ class PlgContentEmailcloak extends JPlugin
 		$mode = $this->params->def('mode', 1);
 
 		// Example: any@example.org
-		$searchEmail = '([\w\.\'\-\+]+\@(?:[a-z0-9\.\-]+\.)+(?:[a-zA-Z0-9\-]{2,24}))';
+		/*
+		 * The domain is one run of letters, digits, dots and dashes up to its last usable dot, then the top
+		 * level domain. This matches what the former nested "(?:[a-z0-9\.\-]+\.)+" matched, without its
+		 * exponential backtracking on a run of dots. The local part cannot give characters back to the "@",
+		 * and it starts only where a run of its characters starts (or where the previous match ended, \G):
+		 * a start inside a run finds the same end of the run and so the same result, and trying every one
+		 * of them made a long run quadratic without the PCRE JIT.
+		 */
+		$searchEmail = '((?:(?<![\w\.\'\-\+])|\G)[\w\.\'\-\+]++\@[a-z0-9\.\-]+\.(?:[a-zA-Z0-9\-]{2,24}))';
 
 		// Example: any@example.org?subject=anyText
 		$searchEmailLink = $searchEmail . '([?&][\x20-\x7f][^"<>]+)';
@@ -148,20 +241,23 @@ class PlgContentEmailcloak extends JPlugin
 		$pattern = $this->_getPattern($searchEmail, $searchEmail);
 		$pattern = str_replace('"mailto:', '"http://mce_host([\x20-\x7f][^<>]+/)', $pattern);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[3][0];
-			$mailText = $regs[5][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[3];
+				$mailText = $regs[5];
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = $this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]);
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = $this->_addAttributesToEmail($replacement, $regs[1], $regs[4]);
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search and fix derivatives of link code <a href="http://mce_host/ourdirectory/email@example.org"
@@ -171,20 +267,23 @@ class PlgContentEmailcloak extends JPlugin
 		$pattern = $this->_getPattern($searchEmail, $searchText);
 		$pattern = str_replace('"mailto:', '"http://mce_host([\x20-\x7f][^<>]+/)', $pattern);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[3][0];
-			$mailText = $regs[5][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[3];
+				$mailText = $regs[5];
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = $this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]);
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = $this->_addAttributesToEmail($replacement, $regs[1], $regs[4]);
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@example.org"
@@ -192,20 +291,23 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmail, $searchEmail);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0];
-			$mailText = $regs[4][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2];
+				$mailText = $regs[4];
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = $this->_addAttributesToEmail($replacement, $regs[1][0], $regs[3][0]);
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = $this->_addAttributesToEmail($replacement, $regs[1], $regs[3]);
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@amail.com"
@@ -213,20 +315,23 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmail, $searchEmailSpan);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0];
-			$mailText = $regs[4][0] . $regs[5][0] . $regs[6][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2];
+				$mailText = $regs[4] . $regs[5] . $regs[6];
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[3][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[3]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@amail.com">
@@ -234,19 +339,22 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmail, $searchTextSpan);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0];
-			$mailText = $regs[4][0] . addslashes($regs[5][0]) . $regs[6][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2];
+				$mailText = $regs[4] . addslashes($regs[5]) . $regs[6];
 
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[3][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[3]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@example.org">
@@ -254,19 +362,22 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmail, $searchText);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0];
-			$mailText = addslashes($regs[4][0]);
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2];
+				$mailText = addslashes($regs[4]);
 
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = $this->_addAttributesToEmail($replacement, $regs[1][0], $regs[3][0]);
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = $this->_addAttributesToEmail($replacement, $regs[1], $regs[3]);
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@example.org">
@@ -274,19 +385,22 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmail, $searchImage);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0];
-			$mailText = $regs[4][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2];
+				$mailText = $regs[4];
 
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[3][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[3]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@example.org">
@@ -294,19 +408,22 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmail, $searchImage . $searchEmail);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0];
-			$mailText = $regs[4][0] . $regs[5][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2];
+				$mailText = $regs[4] . $regs[5];
 
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[3][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[3]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@example.org">
@@ -314,19 +431,22 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmail, $searchImage . $searchText);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0];
-			$mailText = $regs[4][0] . addslashes($regs[5][0]);
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2];
+				$mailText = $regs[4] . addslashes($regs[5]);
 
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[3][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[3]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@example.org?
@@ -334,23 +454,26 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmailLink, $searchEmail);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0] . $regs[3][0];
-			$mailText = $regs[5][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2] . $regs[3];
+				$mailText = $regs[5];
 
-			// Needed for handling of Body parameter
-			$mail = str_replace('&amp;', '&', $mail);
+				// Needed for handling of Body parameter
+				$mail = str_replace('&amp;', '&', $mail);
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = $this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]);
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = $this->_addAttributesToEmail($replacement, $regs[1], $regs[4]);
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@example.org?
@@ -358,22 +481,25 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmailLink, $searchText);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0] . $regs[3][0];
-			$mailText = addslashes($regs[5][0]);
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2] . $regs[3];
+				$mailText = addslashes($regs[5]);
 
-			// Needed for handling of Body parameter
-			$mail = str_replace('&amp;', '&', $mail);
+				// Needed for handling of Body parameter
+				$mail = str_replace('&amp;', '&', $mail);
 
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = $this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]);
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = $this->_addAttributesToEmail($replacement, $regs[1], $regs[4]);
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@amail.com?subject= Text"
@@ -381,20 +507,23 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmailLink, $searchEmailSpan);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0] . $regs[3][0];
-			$mailText = $regs[5][0] . $regs[6][0] . $regs[7][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2] . $regs[3];
+				$mailText = $regs[5] . $regs[6] . $regs[7];
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[4]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code <a href="mailto:email@amail.com?subject= Text">
@@ -402,19 +531,22 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmailLink, $searchTextSpan);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[2][0] . $regs[3][0];
-			$mailText = $regs[5][0] . addslashes($regs[6][0]) . $regs[7][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[2] . $regs[3];
+				$mailText = $regs[5] . addslashes($regs[6]) . $regs[7];
 
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[4]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code
@@ -422,23 +554,26 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmailLink, $searchImage);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[1][0] . $regs[2][0] . $regs[3][0];
-			$mailText = $regs[5][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[1] . $regs[2] . $regs[3];
+				$mailText = $regs[5];
 
-			// Needed for handling of Body parameter
-			$mail = str_replace('&amp;', '&', $mail);
+				// Needed for handling of Body parameter
+				$mail = str_replace('&amp;', '&', $mail);
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[4]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code
@@ -446,23 +581,26 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmailLink, $searchImage . $searchEmail);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[1][0] . $regs[2][0] . $regs[3][0];
-			$mailText = $regs[4][0] . $regs[5][0] . $regs[6][0];
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[1] . $regs[2] . $regs[3];
+				$mailText = $regs[4] . $regs[5] . $regs[6];
 
-			// Needed for handling of Body parameter
-			$mail = str_replace('&amp;', '&', $mail);
+				// Needed for handling of Body parameter
+				$mail = str_replace('&amp;', '&', $mail);
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[4]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for derivatives of link code
@@ -470,23 +608,26 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = $this->_getPattern($searchEmailLink, $searchImage . $searchText);
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[1][0] . $regs[2][0] . $regs[3][0];
-			$mailText = $regs[4][0] . $regs[5][0] . addslashes($regs[6][0]);
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				$mail = $regs[1] . $regs[2] . $regs[3];
+				$mailText = $regs[4] . $regs[5] . addslashes($regs[6]);
 
-			// Needed for handling of Body parameter
-			$mail = str_replace('&amp;', '&', $mail);
+				// Needed for handling of Body parameter
+				$mail = str_replace('&amp;', '&', $mail);
 
-			// Check to see if mail text is different from mail addy
-			$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
+				// Check to see if mail text is different from mail addy
+				$replacement = JHtml::_('email.cloak', $mail, $mode, $mailText, 0);
 
-			// Ensure that attributes is not stripped out by email cloaking
-			$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1][0], $regs[4][0]));
+				// Ensure that attributes is not stripped out by email cloaking
+				$replacement = html_entity_decode($this->_addAttributesToEmail($replacement, $regs[1], $regs[4]));
 
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[0][1], strlen($regs[0][0]));
-		}
+				return $replacement;
+			}
+		);
 
 		/*
 		 * Search for plain text email addresses, such as email@example.org but not within HTML tags:
@@ -495,14 +636,14 @@ class PlgContentEmailcloak extends JPlugin
 		 */
 		$pattern = '~<[^<]*>(*SKIP)(*F)|' . $searchEmail . '~i';
 
-		while (preg_match($pattern, $text, $regs, PREG_OFFSET_CAPTURE))
-		{
-			$mail = $regs[1][0];
-			$replacement = JHtml::_('email.cloak', $mail, $mode);
-
-			// Replace the found address with the js cloaked email
-			$text = substr_replace($text, $replacement, $regs[1][1], strlen($mail));
-		}
+		$text = $this->replaceAll(
+			$pattern,
+			$text,
+			function ($regs) use ($mode)
+			{
+				return JHtml::_('email.cloak', $regs[1], $mode);
+			}
+		);
 
 		return true;
 	}

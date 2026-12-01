@@ -7,7 +7,7 @@
  * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
-require JPATH_BASE . '/plugins/content/emailcloak/emailcloak.php';
+require_once JPATH_BASE . '/plugins/content/emailcloak/emailcloak.php';
 
 /**
  * Test class for Email cloaking plugin.
