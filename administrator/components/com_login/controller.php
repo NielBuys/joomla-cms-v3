@@ -95,6 +95,13 @@ class LoginController extends JControllerLegacy
 		$app = JFactory::getApplication();
 
 		$userid = $this->input->getInt('uid', null);
+		$user   = JFactory::getUser();
+
+		// Ending the sessions of another user needs the same permission as the logout link of the "Logged-in Users" module
+		if ($userid && $userid !== (int) $user->id && !$user->authorise('core.manage', 'com_users'))
+		{
+			throw new RuntimeException(JText::_('JERROR_ALERTNOAUTHOR'), 403);
+		}
 
 		if ($app->get('shared_session', '0'))
 		{
