@@ -196,6 +196,7 @@ class JUserHelperTest extends TestCaseDatabase
 			),
 		);
 	}
+
 	/**
 	 * Testing addUserToGroup().
 	 *
@@ -628,5 +629,99 @@ class JUserHelperTest extends TestCaseDatabase
 			JUserHelper::getCryptedPassword('mySuperSecretPassword', '{SMD5}oY4N5uFk6w54Ni3eKYQxIlBhc3Nzd29yZEhhc1NhbHQ=', 'smd5', true),
 			'Password is hashed to SMD5 with salt with encryption prefix'
 		);
+	}
+
+	/**
+	 * Test cases for the emergency root user settings: root_user is a user ID only, root_user_name an exact username.
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesRootUser()
+	{
+		return array(
+			'int id' => array(42, '', 42, 'admin', true),
+			'digits id' => array('42', '', 42, 'admin', true),
+			'digits id with spaces' => array(' 42 ', '', 42, 'admin', true),
+			'leading zero digits id' => array('042', '', 42, 'admin', true),
+			'id never matches a username' => array('42', '', 99, '42', false),
+			'look-alike username 042' => array('42', '', 99, '042', false),
+			'decimal is no id' => array('42.0', '', 42, '42.0', false),
+			'exponent is no id' => array('4.2e1', '', 42, '4.2e1', false),
+			'leading space digits username' => array(' 42', '', 99, ' 42', false),
+			'plus sign is no id' => array('+42', '', 42, '+42', false),
+			'a username in root_user matches nothing' => array('admin', '', 42, 'admin', false),
+			'float matches nothing' => array(42.0, '', 42, 'admin', false),
+			'id 0 matches no guest' => array('0', '', 0, '', false),
+			'name matches exactly' => array('', 'admin', 42, 'admin', true),
+			'name with spaces is trimmed' => array('', ' admin ', 42, 'admin', true),
+			'name is case sensitive' => array('', 'Admin', 42, 'admin', false),
+			'name is case sensitive, multibyte' => array('', "\u{00c9}MILE", 42, "\u{00e9}mile", false),
+			'name does not match a longer username' => array('', 'Admin', 42, 'Admin2', false),
+			'numeric name matches the username' => array('', '1001', 99, '1001', true),
+			'numeric name never matches the id' => array('', '42', 42, 'admin', false),
+			'numeric name, look-alike username' => array('', '1001', 99, '01001', false),
+			'both set, id matches' => array('42', 'other', 42, 'admin', true),
+			'both set, name matches' => array('42', 'test', 99, 'test', true),
+			'both set, neither matches' => array('42', 'other', 99, 'test', false),
+			'nothing set' => array('', '', 42, 'admin', false),
+			'null settings' => array(null, null, 42, 'admin', false),
+		);
+	}
+
+	/**
+	 * Tests JUserHelper::isRootUser().
+	 *
+	 * @param   mixed    $rootUser      The root_user setting
+	 * @param   mixed    $rootUserName  The root_user_name setting
+	 * @param   integer  $userId        The user ID
+	 * @param   string   $username      The username
+	 * @param   boolean  $expected      Expected result
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 *
+	 * @covers  JUserHelper::isRootUser
+	 * @covers  JUserHelper::getRootUserId
+	 * @dataProvider  casesRootUser
+	 */
+	public function testIsRootUser($rootUser, $rootUserName, $userId, $username, $expected)
+	{
+		$this->assertSame($expected, JUserHelper::isRootUser($rootUser, $rootUserName, $userId, $username));
+
+		// The same through the configuration
+		JFactory::$config = new \Joomla\Registry\Registry(array('root_user' => $rootUser, 'root_user_name' => $rootUserName));
+		$this->assertSame($expected, JUserHelper::isConfiguredRootUser($userId, $username));
+	}
+
+	/**
+	 * Tests JUserHelper::getRootUserId().
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 *
+	 * @covers  JUserHelper::getRootUserId
+	 */
+	public function testGetRootUserId()
+	{
+		$this->assertSame(42, JUserHelper::getRootUserId(42));
+		$this->assertSame(42, JUserHelper::getRootUserId('42'));
+		$this->assertSame(42, JUserHelper::getRootUserId('042'));
+		$this->assertSame(42, JUserHelper::getRootUserId(" 42\n"));
+		$this->assertNull(JUserHelper::getRootUserId('42.0'));
+		$this->assertNull(JUserHelper::getRootUserId('4.2e1'));
+		$this->assertNull(JUserHelper::getRootUserId('+42'));
+		$this->assertNull(JUserHelper::getRootUserId('4 2'));
+		$this->assertNull(JUserHelper::getRootUserId('-42'));
+		$this->assertNull(JUserHelper::getRootUserId('0'));
+		$this->assertNull(JUserHelper::getRootUserId('99999999999999999999'));
+		$this->assertSame(PHP_INT_MAX, JUserHelper::getRootUserId((string) PHP_INT_MAX));
+		$this->assertNull(JUserHelper::getRootUserId(42.0));
+		$this->assertNull(JUserHelper::getRootUserId('admin'));
+		$this->assertNull(JUserHelper::getRootUserId(''));
+		$this->assertNull(JUserHelper::getRootUserId(null));
 	}
 }

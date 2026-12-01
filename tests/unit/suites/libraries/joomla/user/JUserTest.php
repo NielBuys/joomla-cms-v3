@@ -438,4 +438,55 @@ class JUserTest extends TestCaseDatabase
 			$this->equalTo(TestReflection::getValue($testUser, 'guest'))
 		);
 	}
+
+	/**
+	 * Test cases for the emergency root user in authorise(): user 99 has no groups, so only the settings make it a
+	 * super user.
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesAuthoriseRootUser()
+	{
+		return array(
+			'int id' => array(99, '', 'test', true),
+			'digits id' => array('99', '', 'test', true),
+			'digits id with spaces' => array(' 99 ', '', 'test', true),
+			'id, numeric username' => array('42', '', '42', false),
+			'decimal is no id' => array('99.0', '', 'test', false),
+			'exponent is no id' => array('9.9e1', '', 'test', false),
+			'a username in root_user matches nothing' => array('test', '', 'test', false),
+			'name matches' => array('', 'test', 'test', true),
+			'numeric name matches' => array('', '1001', '1001', true),
+			'name is case sensitive' => array('', 'Test', 'test', false),
+			'both set, name matches' => array('42', 'test', 'test', true),
+			'both set, neither matches' => array('42', 'other', 'test', false),
+		);
+	}
+
+	/**
+	 * Tests that JUser::authorise() uses root_user as a user ID and root_user_name as an exact username.
+	 *
+	 * @param   mixed    $rootUser      The root_user setting
+	 * @param   mixed    $rootUserName  The root_user_name setting
+	 * @param   string   $username      The username given to user 99
+	 * @param   boolean  $expected      Expected core.admin result
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 *
+	 * @covers  JUser::authorise
+	 * @dataProvider  casesAuthoriseRootUser
+	 */
+	public function testAuthoriseRootUser($rootUser, $rootUserName, $username, $expected)
+	{
+		JFactory::$config = new \Joomla\Registry\Registry(array('root_user' => $rootUser, 'root_user_name' => $rootUserName));
+
+		$user = new JUser(99);
+		$user->username = $username;
+
+		$this->assertSame($expected, $user->authorise('core.admin'));
+	}
 }

@@ -440,10 +440,10 @@ class ConfigModelApplication extends ConfigModelForm
 	}
 
 	/**
-	 * Method to unset the root_user value from configuration data.
+	 * Method to unset the root_user and root_user_name values from configuration data.
 	 *
 	 * This method will load the global configuration data straight from
-	 * JConfig and remove the root_user value for security, then save the configuration.
+	 * JConfig and remove the emergency root user values for security, then save the configuration.
 	 *
 	 * @return	boolean  True on success, false on failure.
 	 *
@@ -457,8 +457,8 @@ class ConfigModelApplication extends ConfigModelForm
 		$prev = new JConfig;
 		$prev = ArrayHelper::fromObject($prev);
 
-		// Create the new configuration object, and unset the root_user property
-		unset($prev['root_user']);
+		// Create the new configuration object, and unset the root user properties
+		unset($prev['root_user'], $prev['root_user_name']);
 		$config = new Registry($prev);
 
 		$result = $dispatcher->trigger('onApplicationBeforeSave', array($config));

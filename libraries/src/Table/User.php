@@ -10,6 +10,7 @@ namespace Joomla\CMS\Table;
 
 defined('JPATH_PLATFORM') or die;
 
+use Joomla\CMS\User\UserHelper;
 use Joomla\Registry\Registry;
 use Joomla\String\StringHelper;
 use Joomla\Utilities\ArrayHelper;
@@ -259,21 +260,21 @@ class User extends Table
 			return false;
 		}
 
-		// Check for root_user != username
-		$config = \JFactory::getConfig();
-		$rootUser = $config->get('root_user');
+		// Check for root_user_name != username: the username of the emergency root user cannot be taken or changed
+		$config       = \JFactory::getConfig();
+		$rootUserName = UserHelper::normaliseRootUser($config->get('root_user_name'));
 
-		if (!is_numeric($rootUser))
+		if ($rootUserName !== '')
 		{
 			$query->clear()
 				->select($this->_db->quoteName('id'))
 				->from($this->_db->quoteName('#__users'))
-				->where($this->_db->quoteName('username') . ' = ' . $this->_db->quote($rootUser));
+				->where($this->_db->quoteName('username') . ' = ' . $this->_db->quote($rootUserName));
 			$this->_db->setQuery($query);
 			$xid = (int) $this->_db->loadResult();
 
-			if ($rootUser == $this->username && (!$xid || $xid && $xid != (int) $this->id)
-				|| $xid && $xid == (int) $this->id && $rootUser != $this->username)
+			if ($rootUserName === $this->username && (!$xid || $xid && $xid != (int) $this->id)
+				|| $xid && $xid == (int) $this->id && $rootUserName !== $this->username)
 			{
 				$this->setError(\JText::_('JLIB_DATABASE_ERROR_USERNAME_CANNOT_CHANGE'));
 

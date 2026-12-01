@@ -376,15 +376,8 @@ class User extends \JObject
 		{
 			$this->isRoot = false;
 
-			// Check for the configuration file failsafe.
-			$rootUser = \JFactory::getConfig()->get('root_user');
-
-			// The root_user variable can be a numeric user ID or a username.
-			if (is_numeric($rootUser) && $this->id > 0 && $this->id == $rootUser)
-			{
-				$this->isRoot = true;
-			}
-			elseif ($this->username && $this->username == $rootUser)
+			// Check for the configuration file failsafe: root_user is a user ID, root_user_name an exact username.
+			if (UserHelper::isConfiguredRootUser($this->id, $this->username))
 			{
 				$this->isRoot = true;
 			}

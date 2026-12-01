@@ -47,6 +47,14 @@ class JConfig
 
 	/* Server Settings */
 	public $secret = 'FBVtggIk5lAzEU9H';     // Change this to something more secure
+
+	/*
+	 * Emergency root user: the user set here is a super user even without the rights, to regain access to a site.
+	 * root_user is a user ID (digits only), root_user_name an exact username. Leave both empty, and remove them
+	 * again as soon as access is restored.
+	 */
+	public $root_user = '';
+	public $root_user_name = '';
 	public $gzip = '0';
 	public $error_reporting = 'default';
 	public $helpurl = 'https://help.joomla.org/proxy?keyref=Help{major}{minor}:{keyref}&lang={langcode}';
