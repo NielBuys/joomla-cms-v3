@@ -119,9 +119,9 @@ $saveOrder = $listOrder == 'ordering';
 					<?php endif; ?>
 					<?php if ($canEdit) : ?>
 						<a href="<?php echo JRoute::_('index.php?option=com_plugins&task=plugin.edit&extension_id='.(int) $item->extension_id); ?>">
-							<?php echo $item->name; ?></a>
+							<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?></a>
 					<?php else : ?>
-							<?php echo $item->name; ?>
+							<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?>
 					<?php endif; ?>
 				</td>
 				<td class="center">

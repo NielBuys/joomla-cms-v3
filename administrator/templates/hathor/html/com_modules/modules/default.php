@@ -194,7 +194,7 @@ $saveOrder = $listOrder == 'ordering';
 					<?php endif; ?>
 				</td>
 				<td class="left">
-					<?php echo $item->name; ?>
+					<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?>
 				</td>
 				<td class="center">
 					<?php echo $item->pages; ?>

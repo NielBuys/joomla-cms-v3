@@ -84,7 +84,7 @@ $listDirn  = $this->escape($this->state->get('list.direction'));
 				</td>
 				<td>
 					<span class="bold hasTooltip" title="<?php echo JHtml::_('tooltipText', $item->name, $item->description, 0); ?>">
-						<?php echo $item->name; ?>
+						<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?>
 					</span>
 				</td>
 				<td class="center">

@@ -173,7 +173,7 @@ $assoc     = JLanguageAssociations::isEnabled();
 					<?php echo JHtml::_('contact.featured', $item->featured, $i, $canChange); ?>
 				</td>
 				<td class="center">
-					<?php echo $item->category_title; ?>
+					<?php echo $this->escape($item->category_title); ?>
 				</td>
 				<td class="order">
 					<?php if ($canChange) : ?>
