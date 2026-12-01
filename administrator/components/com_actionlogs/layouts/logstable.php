@@ -40,7 +40,7 @@ $showIpColumn = $displayData['showIpColumn'];
 				<td><?php echo $message->message; ?></td>
 				<td><?php echo HTMLHelper::_('date', $message->log_date, 'Y-m-d H:i:s T', 'UTC'); ?></td>
 				<td><?php echo $message->extension; ?></td>
-				<td><?php echo $displayData['username']; ?></td>
+				<td><?php echo htmlspecialchars($displayData['username'], ENT_QUOTES, 'UTF-8'); ?></td>
 				<?php if ($showIpColumn) : ?>
 					<td><?php echo Text::_($message->ip_address); ?></td>
 				<?php endif; ?>
