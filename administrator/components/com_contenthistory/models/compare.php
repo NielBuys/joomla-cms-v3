@@ -49,6 +49,14 @@ class ContenthistoryModelCompare extends JModelItem
 
 		if ($table1->load($id1) && $table2->load($id2))
 		{
+			// Both versions have to belong to the same content item
+			if ((int) $table1->ucm_type_id !== (int) $table2->ucm_type_id || (int) $table1->ucm_item_id !== (int) $table2->ucm_item_id)
+			{
+				$this->setError(JText::_('JERROR_ALERTNOAUTHOR'));
+
+				return false;
+			}
+
 			// Get the first history record's content type record so we can check ACL
 			/** @var JTableContenttype $contentTypeTable */
 			$contentTypeTable = JTable::getInstance('Contenttype');
@@ -64,17 +72,18 @@ class ContenthistoryModelCompare extends JModelItem
 
 			$user = JFactory::getUser();
 
-			// Access check
-			if ($user->authorise('core.edit', $contentTypeTable->type_alias . '.' . (int) $table1->ucm_item_id) || $this->canEdit($table1))
+			// Access check, for both versions
+			foreach (array($table1, $table2) as $table)
 			{
-				$return = true;
-			}
-			else
-			{
-				$this->setError(JText::_('JERROR_ALERTNOAUTHOR'));
+				if (!$user->authorise('core.edit', $contentTypeTable->type_alias . '.' . (int) $table->ucm_item_id) && !$this->canEdit($table))
+				{
+					$this->setError(JText::_('JERROR_ALERTNOAUTHOR'));
 
-				return false;
+					return false;
+				}
 			}
+
+			$return = true;
 
 			// All's well, process the records
 			if ($return == true)
