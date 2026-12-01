@@ -24,6 +24,15 @@ use Joomla\String\StringHelper;
 class InputFilter extends BaseInputFilter
 {
 	/**
+	 * The maximum number of cleaning passes of remove(). Nested tags settle in a few passes; a text that
+	 * is still changing after this many passes loses all its tags.
+	 *
+	 * @var    integer
+	 * @since  3.12.2
+	 */
+	const MAX_CLEAN_PASSES = 20;
+
+	/**
 	 * A flag for Unicode Supplementary Characters (4-byte Unicode character) stripping.
 	 *
 	 * @var    integer
@@ -787,15 +796,45 @@ class InputFilter extends BaseInputFilter
 			$source = htmlspecialchars_decode(htmlspecialchars($source, ENT_IGNORE, 'UTF-8'));
 		}
 
-		// Iteration provides nested tag protection
-		do
+		/*
+		 * Iteration provides nested tag protection. Some values lose only one layer per pass (for example
+		 * '&' or nested blocked entities in an attribute value), so the number of passes is capped: a text
+		 * that is still changing after MAX_CLEAN_PASSES passes loses all its tags instead.
+		 */
+		for ($pass = 0; $pass < static::MAX_CLEAN_PASSES; $pass++)
 		{
 			$temp = $source;
 			$source = $this->_cleanTags($source);
-		}
-		while ($temp !== $source);
 
-		return $source;
+			if ($temp === $source)
+			{
+				return $source;
+			}
+		}
+
+		return $this->removeAllTags($source);
+	}
+
+	/**
+	 * Remove every tag, with all its attributes, from a text that is still changing after the passes
+	 * of remove().
+	 *
+	 * One pass of cleanTags() without allowed tags leaves no '<' in the text: it only copies the text
+	 * between tags and drops every '<' it cannot use. A stray '<' is escaped all the same.
+	 *
+	 * @param   string  $source  Input string to be 'cleaned'
+	 *
+	 * @return  string  The text without tags
+	 *
+	 * @since   3.12.2
+	 */
+	private function removeAllTags($source)
+	{
+		$stripper             = clone $this;
+		$stripper->tagsArray  = array();
+		$stripper->tagsMethod = 0;
+
+		return str_replace('<', '&lt;', $stripper->_cleanTags($source));
 	}
 
 	/**
@@ -837,6 +876,13 @@ class InputFilter extends BaseInputFilter
 
 		// Is there any close tag
 		$tagOpenEndOffset = strpos($source, '>');
+
+		/*
+		 * Last position of each closing tag in the source, keyed by the exact tag name. Built on first
+		 * use, so finding out whether an open tag has a matching closing tag behind it does not scan
+		 * the rest of the source again for every tag.
+		 */
+		$closingTags = null;
 
 		while ($offset < $length)
 		{
@@ -935,6 +981,27 @@ class InputFilter extends BaseInputFilter
 
 			$attrSet = array();
 
+			// Is our tag in the user input array?
+			$tagFound = in_array(strtolower($tagName), $this->tagsArray);
+
+			// Only an allowed opening tag needs its attributes
+			$keepTag = (!$tagFound && $this->tagsMethod) || ($tagFound && !$this->tagsMethod);
+
+			if (!$keepTag || $isClosingTag)
+			{
+				$spaceOffset = false;
+			}
+
+			/*
+			 * The searches in the attribute loop only ever move forward, so each one remembers its last
+			 * result. Without this, a tag with many attributes is scanned to its end once per attribute.
+			 */
+			$quotedValueCache = array();
+			$equalCache       = array();
+			$quote1Cache      = array();
+			$quote2Cache      = array();
+			$spaceCache       = array();
+
 			/*
 			 * Time to grab any attributes from the tag... need this section in
 			 * case attributes have spaces in the values.
@@ -944,22 +1011,23 @@ class InputFilter extends BaseInputFilter
 				$attrStartOffset = $spaceOffset + 1;
 
 				// Find position of equal and open quote
-				if (preg_match('#= *(")[^"]*(")#', $tagNormalized, $matches, PREG_OFFSET_CAPTURE, $attrStartOffset))
+				$quotedValue = $this->findQuotedValue($tagNormalized, $attrStartOffset, $quotedValueCache);
+
+				if ($quotedValue !== false)
 				{
-					$equalOffset     = $matches[0][1];
-					$quote1Offset    = $matches[1][1];
-					$quote2Offset    = $matches[2][1];
-					$nextSpaceOffset = strpos($tagNormalized, ' ', $quote2Offset);
+					list($equalOffset, $quote1Offset, $quote2Offset) = $quotedValue;
+
+					$nextSpaceOffset = $this->findCached($tagNormalized, ' ', $quote2Offset, $spaceCache);
 				}
 				else
 				{
-					$equalOffset     = strpos($tagNormalized, '=', $attrStartOffset);
-					$quote1Offset    = strpos($tagNormalized, '"', $attrStartOffset);
-					$nextSpaceOffset = strpos($tagNormalized, ' ', $attrStartOffset);
+					$equalOffset     = $this->findCached($tagNormalized, '=', $attrStartOffset, $equalCache);
+					$quote1Offset    = $this->findCached($tagNormalized, '"', $attrStartOffset, $quote1Cache);
+					$nextSpaceOffset = $this->findCached($tagNormalized, ' ', $attrStartOffset, $spaceCache);
 
 					if ($quote1Offset !== false)
 					{
-						$quote2Offset = strpos($tagNormalized, '"', $quote1Offset + 1);
+						$quote2Offset = $this->findCached($tagNormalized, '"', $quote1Offset + 1, $quote2Cache);
 					}
 					else
 					{
@@ -1002,6 +1070,13 @@ class InputFilter extends BaseInputFilter
 					{
 						// Add attribute, ex: 'class="body abc"'
 						$attrSet[] = substr($tagContent, $attrStartOffset, $quote2Offset + 1 - $attrStartOffset);
+
+						/*
+						 * Go on behind the closing quote, as for a quoted value above. Going on at the next
+						 * space would take the rest of the tag up to the quote again for every attribute in
+						 * between (as in 'x=y x=y ""'), which makes the output grow with the square of the tag.
+						 */
+						$nextSpaceOffset = $this->findCached($tagNormalized, ' ', $quote2Offset, $spaceCache);
 					}
 					else
 					{
@@ -1022,11 +1097,8 @@ class InputFilter extends BaseInputFilter
 				$spaceOffset = $nextSpaceOffset;
 			}
 
-			// Is our tag in the user input array?
-			$tagFound = in_array(strtolower($tagName), $this->tagsArray);
-
 			// If the tag is allowed let's append it to the output string.
-			if ((!$tagFound && $this->tagsMethod) || ($tagFound && !$this->tagsMethod))
+			if ($keepTag)
 			{
 				// Reconstruct tag with allowed attributes
 				if ($isClosingTag)
@@ -1045,8 +1117,13 @@ class InputFilter extends BaseInputFilter
 						$result .= ' ' . implode(' ', $attrSet);
 					}
 
+					if ($closingTags === null)
+					{
+						$closingTags = $this->findClosingTags($source);
+					}
+
 					// Reformat single tags to XHTML
-					if (strpos($source, "</$tagName>", $tagOpenStartOffset) !== false)
+					if (isset($closingTags[$tagName]) && $closingTags[$tagName] >= $tagOpenStartOffset)
 					{
 						$result .= '>';
 					}
@@ -1068,6 +1145,98 @@ class InputFilter extends BaseInputFilter
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Find the last position of each closing tag (`</name>`) in the source.
+	 *
+	 * A closing tag for a name exists at or after an offset exactly when its last position is at or
+	 * after that offset, so this one pass answers that question for every tag of the source.
+	 *
+	 * @param   string  $source  The source string.
+	 *
+	 * @return  integer[]  The position of the last closing tag, keyed by the tag name as written
+	 *
+	 * @since   3.12.2
+	 */
+	private function findClosingTags($source)
+	{
+		$closingTags = array();
+		$nameChars   = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+		$offset      = strpos($source, '</');
+
+		while ($offset !== false)
+		{
+			$nameLength = strspn($source, $nameChars, $offset + 2);
+			$nameEnd    = $offset + 2 + $nameLength;
+
+			if ($nameLength > 0 && isset($source[$nameEnd]) && $source[$nameEnd] === '>')
+			{
+				$closingTags[substr($source, $offset + 2, $nameLength)] = $offset;
+			}
+
+			$offset = strpos($source, '</', $offset + 2);
+		}
+
+		return $closingTags;
+	}
+
+	/**
+	 * Find the first occurrence of a needle at or after an offset, remembering the result.
+	 *
+	 * The callers only ever move the offset forward. A remembered position at or after the requested
+	 * offset is then still the first occurrence, and a needle that was not found before is not found
+	 * now, so the haystack is not scanned again.
+	 *
+	 * @param   string   $haystack  The string to search in
+	 * @param   string   $needle    The string to search for
+	 * @param   integer  $offset    The offset to start searching at
+	 * @param   array    &$cache    The result of the last search with this cache
+	 *
+	 * @return  integer|boolean  The position in the haystack, or false if not found
+	 *
+	 * @since   3.12.2
+	 */
+	private function findCached($haystack, $needle, $offset, array &$cache)
+	{
+		if (!$cache || $cache['from'] > $offset || ($cache['pos'] !== false && $cache['pos'] < $offset))
+		{
+			$cache = array(
+				'from' => $offset,
+				'pos'  => $offset <= strlen($haystack) ? strpos($haystack, $needle, $offset) : false,
+			);
+		}
+
+		return $cache['pos'];
+	}
+
+	/**
+	 * Find the first `="value"` (equal sign, optional spaces, double quoted value) at or after an
+	 * offset of a tag, remembering the result as findCached() does.
+	 *
+	 * @param   string   $tag     The tag content
+	 * @param   integer  $offset  The offset to start searching at
+	 * @param   array    &$cache  The result of the last search with this cache
+	 *
+	 * @return  integer[]|boolean  The positions of the equal sign and of both quotes, or false if not found
+	 *
+	 * @since   3.12.2
+	 */
+	private function findQuotedValue($tag, $offset, array &$cache)
+	{
+		if (!$cache || $cache['from'] > $offset || ($cache['match'] !== false && $cache['match'][0] < $offset))
+		{
+			$match = false;
+
+			if ($offset <= strlen($tag) && preg_match('#= *(")[^"]*(")#', $tag, $matches, PREG_OFFSET_CAPTURE, $offset))
+			{
+				$match = array($matches[0][1], $matches[1][1], $matches[2][1]);
+			}
+
+			$cache = array('from' => $offset, 'match' => $match);
+		}
+
+		return $cache['match'];
 	}
 
 	/**
@@ -1123,18 +1292,24 @@ class InputFilter extends BaseInputFilter
 	protected function escapeAttributeValues($source)
 	{
 		$alreadyFiltered = '';
-		$remainder = $source;
 		$badChars = array('<', '"', '>');
 		$escapedChars = array('&lt;', '&quot;', '&gt;');
+
+		/*
+		 * The source is walked with an offset. Cutting the processed part off a copy of the rest
+		 * would copy the rest of the source once per attribute value.
+		 */
+		$length = strlen($source);
+		$offset = 0;
 
 		/*
 		 * Process each portion based on presence of =" and "<space>, "/>, or ">
 		 * See if there are any more attributes to process
 		 */
-		while (preg_match('#<[^>]*?=\s*?(\"|\')#s', $remainder, $matches, PREG_OFFSET_CAPTURE))
+		while ($offset < $length && preg_match('#<[^>]*?=\s*?(\"|\')#s', $source, $matches, PREG_OFFSET_CAPTURE, $offset))
 		{
-			// Get the portion before the attribute value
-			$quotePosition = $matches[0][1];
+			// Get the portion before the attribute value, relative to the offset
+			$quotePosition = $matches[0][1] - $offset;
 			$nextBefore = $quotePosition + strlen($matches[0][0]);
 
 			/*
@@ -1145,29 +1320,29 @@ class InputFilter extends BaseInputFilter
 			$pregMatch = ($quote == '"') ? '#(\"\s*/\s*>|\"\s*>|\"\s+|\"$)#' : "#(\'\s*/\s*>|\'\s*>|\'\s+|\'$)#";
 
 			// Get the portion after attribute value
-			if (preg_match($pregMatch, substr($remainder, $nextBefore), $matches, PREG_OFFSET_CAPTURE))
+			if (preg_match($pregMatch, $source, $matches, PREG_OFFSET_CAPTURE, $offset + $nextBefore))
 			{
 				// We have a closing quote
-				$nextAfter = $nextBefore + $matches[0][1];
+				$nextAfter = $matches[0][1] - $offset;
 			}
 			else
 			{
 				// No closing quote
-				$nextAfter = strlen($remainder);
+				$nextAfter = $length - $offset;
 			}
 
 			// Get the actual attribute value
-			$attributeValue = substr($remainder, $nextBefore, $nextAfter - $nextBefore);
+			$attributeValue = substr($source, $offset + $nextBefore, $nextAfter - $nextBefore);
 
 			// Escape bad chars
 			$attributeValue = str_replace($badChars, $escapedChars, $attributeValue);
 			$attributeValue = $this->_stripCSSExpressions($attributeValue);
-			$alreadyFiltered .= substr($remainder, 0, $nextBefore) . $attributeValue . $quote;
-			$remainder = substr($remainder, $nextAfter + 1);
+			$alreadyFiltered .= substr($source, $offset, $nextBefore) . $attributeValue . $quote;
+			$offset = min($length, $offset + $nextAfter + 1);
 		}
 
-		// At this point, we just have to return the $alreadyFiltered and the $remainder
-		return $alreadyFiltered . $remainder;
+		// At this point, we just have to return the $alreadyFiltered and the rest of the source
+		return $alreadyFiltered . substr($source, $offset);
 	}
 
 	/**
