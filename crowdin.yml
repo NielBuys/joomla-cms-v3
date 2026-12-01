@@ -831,6 +831,12 @@ files:
   - source: /administrator/language/en-GB/en-GB.plg_system_log.sys.ini
     translation: /administrator/language/%locale%/%locale%.plg_system_log.sys.ini
     update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_system_loginban.ini
+    translation: /administrator/language/%locale%/%locale%.plg_system_loginban.ini
+    update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_system_loginban.sys.ini
+    translation: /administrator/language/%locale%/%locale%.plg_system_loginban.sys.ini
+    update_option: update_as_unapproved
   - source: /administrator/language/en-GB/en-GB.plg_system_logout.ini
     translation: /administrator/language/%locale%/%locale%.plg_system_logout.ini
     update_option: update_as_unapproved

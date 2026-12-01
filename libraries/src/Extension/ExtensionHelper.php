@@ -239,6 +239,7 @@ class ExtensionHelper
 		array('plugin', 'languagecode', 'system', 0),
 		array('plugin', 'languagefilter', 'system', 0),
 		array('plugin', 'log', 'system', 0),
+		array('plugin', 'loginban', 'system', 0),
 		array('plugin', 'logout', 'system', 0),
 		array('plugin', 'logrotation', 'system', 0),
 		array('plugin', 'p3p', 'system', 0),
