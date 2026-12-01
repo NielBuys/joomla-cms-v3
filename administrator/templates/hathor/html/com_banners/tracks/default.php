@@ -98,13 +98,13 @@ $listDirn  = $this->escape($this->state->get('list.direction'));
 			<?php foreach ($this->items as $i => $item) :?>
 				<tr class="row<?php echo $i % 2; ?>">
 					<td>
-						<?php echo $item->banner_name;?>
+						<?php echo $this->escape($item->banner_name); ?>
 					</td>
 					<td>
-						<?php echo $item->client_name;?>
+						<?php echo $this->escape($item->client_name); ?>
 					</td>
 					<td>
-						<?php echo $item->category_title;?>
+						<?php echo $this->escape($item->category_title); ?>
 					</td>
 					<td>
 						<?php echo $item->track_type == 1 ? JText::_('COM_BANNERS_IMPRESSION'): JText::_('COM_BANNERS_CLICK');?>
