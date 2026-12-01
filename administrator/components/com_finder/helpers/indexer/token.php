@@ -112,6 +112,14 @@ class FinderIndexerToken
 	public $suggestion;
 
 	/**
+	 * Whether a search result must match the token, set when the token is part of a search query
+	 *
+	 * @var    boolean
+	 * @since  3.12.2
+	 */
+	public $required;
+
+	/**
 	 * Method to construct the token object.
 	 *
 	 * @param   mixed   $term    The term as a string for words or an array for phrases.

@@ -162,6 +162,88 @@ class FinderIndexerQuery
 	public $when2;
 
 	/**
+	 * Whether the query can search without a query string, using only the filters.
+	 *
+	 * @var    boolean
+	 * @since  3.12.2
+	 */
+	public $empty;
+
+	/**
+	 * The temporary date storage, used while the query is built.
+	 *
+	 * @var    Registry
+	 * @since  3.12.2
+	 */
+	public $dates;
+
+	/**
+	 * The number of distinct tokens of a query string that are looked up in the database. Each distinct
+	 * token costs up to two database queries. A query string of about 30 words gives 100 tokens (the
+	 * words plus their two and three word phrases).
+	 *
+	 * Beyond it the optional tokens are left out: first the optional phrases (such as the two and three
+	 * word phrases made from the words), then the optional words. Required and excluded tokens are not
+	 * counted against this limit, see MAX_REQUIRED_TOKENS.
+	 *
+	 * @var    integer
+	 * @since  3.12.2
+	 */
+	const MAX_TOKENS = 100;
+
+	/**
+	 * The hard limit of distinct required and excluded tokens that are looked up. When the required and
+	 * excluded tokens alone reach MAX_TOKENS, no optional token is looked up; tokens beyond this limit
+	 * are left out, which truncates the query.
+	 *
+	 * @var    integer
+	 * @since  3.12.2
+	 */
+	const MAX_REQUIRED_TOKENS = 200;
+
+	/**
+	 * While the query string is planned: the priority of each token key, 2 for required and excluded,
+	 * 1 for optional words and 0 for optional phrases. Null otherwise.
+	 *
+	 * @var    integer[]|null
+	 * @since  3.12.2
+	 */
+	private $plannedTokens;
+
+	/**
+	 * The keys of the tokens that may be looked up, null while the query string is planned.
+	 *
+	 * @var    boolean[]|null
+	 * @since  3.12.2
+	 */
+	private $allowedTokens;
+
+	/**
+	 * The tokens whose data has been loaded, keyed by term and phrase flag.
+	 *
+	 * @var    FinderIndexerToken[]
+	 * @since  3.12.2
+	 */
+	private $loadedTokens = array();
+
+	/**
+	 * The included tokens, keyed by term and phrase flag.
+	 *
+	 * @var    FinderIndexerToken[]
+	 * @since  3.12.2
+	 */
+	private $includedTokens = array();
+
+	/**
+	 * Tokens that were not added to the included tokens because a token with the same term is
+	 * included already. Their required flag is merged into that token at the end.
+	 *
+	 * @var    FinderIndexerToken[]
+	 * @since  3.12.2
+	 */
+	private $includedDuplicates = array();
+
+	/**
 	 * Method to instantiate the query object.
 	 *
 	 * @param   array  $options  An array of query options.
@@ -729,6 +811,85 @@ class FinderIndexerQuery
 	 */
 	protected function processString($input, $lang, $mode)
 	{
+		/*
+		 * The string is parsed twice. The first pass only records which tokens it has and how they are
+		 * used, without database lookups, so the tokens that are left out beyond MAX_TOKENS can be chosen
+		 * by their use rather than by their position.
+		 */
+		$this->plannedTokens = array();
+		$this->allowedTokens = null;
+
+		$this->parseString($input, $lang, $mode);
+
+		$this->allowedTokens = $this->chooseTokens($this->plannedTokens);
+		$this->plannedTokens = null;
+
+		// Forget the results of the first pass
+		$this->included           = array();
+		$this->excluded           = array();
+		$this->ignored            = array();
+		$this->operators          = array();
+		$this->highlight          = array();
+		$this->loadedTokens       = array();
+		$this->includedTokens     = array();
+		$this->includedDuplicates = array();
+
+		return $this->parseString($input, $lang, $mode);
+	}
+
+	/**
+	 * Method to choose the tokens that are looked up, see MAX_TOKENS and MAX_REQUIRED_TOKENS.
+	 *
+	 * @param   integer[]  $planned  The priority of each token key, in the order the tokens are processed:
+	 *                               the terms around operators, then the quoted phrases, then the other words
+	 *                               and their phrases. Within each priority the tokens are chosen in this order.
+	 *
+	 * @return  boolean[]  The keys of the tokens that may be looked up.
+	 *
+	 * @since   3.12.2
+	 */
+	private function chooseTokens(array $planned)
+	{
+		$allowed = array();
+
+		// Required and excluded tokens first, then optional words, then optional phrases
+		foreach (array(2, 1, 0) as $priority)
+		{
+			$limit = $priority === 2 ? static::MAX_REQUIRED_TOKENS : static::MAX_TOKENS;
+
+			foreach ($planned as $key => $tokenPriority)
+			{
+				if ($tokenPriority !== $priority)
+				{
+					continue;
+				}
+
+				if (count($allowed) >= $limit)
+				{
+					break;
+				}
+
+				$allowed[$key] = true;
+			}
+		}
+
+		return $allowed;
+	}
+
+	/**
+	 * Method to parse the query input string, see processString().
+	 *
+	 * @param   string  $input  The query input string.
+	 * @param   string  $lang   The query input language.
+	 * @param   string  $mode   The query matching mode.
+	 *
+	 * @return  boolean  True on success.
+	 *
+	 * @since   3.12.2
+	 * @throws  Exception on database error.
+	 */
+	private function parseString($input, $lang, $mode)
+	{
 		// Clean up the input string.
 		$input = html_entity_decode($input, ENT_QUOTES, 'UTF-8');
 		$input = StringHelper::strtolower($input);
@@ -870,25 +1031,31 @@ class FinderIndexerQuery
 				 * One or more phrases were found so we need to iterate through
 				 * them, tokenize them as phrases, and remove them from the raw
 				 * input string before we move on to the next processing step.
+				 *
+				 * The input is walked with a byte offset instead of cutting off the processed part
+				 * for every phrase, which would copy the rest of the input once per phrase. Its
+				 * whitespace is normalised already.
 				 */
+				$offset = 0;
+
 				foreach ($matches[1] as $key => $match)
 				{
 					// Find the complete phrase in the input string.
-					$pos = StringHelper::strpos($input, $matches[0][$key]);
-					$len = StringHelper::strlen($matches[0][$key]);
+					$pos = strpos($input, $matches[0][$key], $offset);
 
 					// Add any terms that are before this phrase to the stack.
-					if (trim(StringHelper::substr($input, 0, $pos)))
+					$before = trim(substr($input, $offset, $pos - $offset));
+
+					if ($before)
 					{
-						$terms = array_merge($terms, explode(' ', trim(StringHelper::substr($input, 0, $pos))));
+						foreach (explode(' ', $before) as $term)
+						{
+							$terms[] = $term;
+						}
 					}
 
-					// Strip out everything up to and including the phrase.
-					$input = StringHelper::substr($input, $pos + $len);
-
-					// Clean up the input string again.
-					$input = preg_replace('#\s+#mi', ' ', $input);
-					$input = trim($input);
+					// Skip everything up to and including the phrase.
+					$offset = $pos + strlen($matches[0][$key]);
 
 					// Get the number of words in the phrase.
 					$parts = explode(' ', $match);
@@ -953,6 +1120,9 @@ class FinderIndexerQuery
 						$terms[]   = $match;
 					}
 				}
+
+				// Keep what follows the last phrase.
+				$input = trim(substr($input, $offset));
 			}
 		}
 
@@ -976,6 +1146,10 @@ class FinderIndexerQuery
 			$operators    = str_replace($debugStrings, '', $operators);
 		}
 
+		// Indexes of the phrases and the terms, see removeFirst()
+		$phraseIndex = null;
+		$termIndex   = null;
+
 		/*
 		 * Iterate through the terms and perform any sorting that needs to be
 		 * done based on boolean search operators. Terms that are before an
@@ -996,39 +1170,37 @@ class FinderIndexerQuery
 					$token = FinderIndexerHelper::tokenize($terms[$i], $lang, true);
 
 					// Todo: The previous function call may return an array, which seems not to be handled by the next one, which expects an object
-					$token = $this->getTokenData($token);
+					$token = $this->loadToken($token, 'required');
 
-					// Set the required flag.
-					$token->required = true;
+					if ($token)
+					{
+						// Set the required flag.
+						$token->required = true;
 
-					// Add the current token to the stack.
-					$this->included[] = $token;
-					$this->highlight  = array_merge($this->highlight, array_keys($token->matches));
+						// Add the current token to the stack.
+						$this->addIncluded($token);
+					}
 
 					// Skip the next token (the mode operator).
 					$this->operators[] = $terms[$i + 1];
 
 					// Tokenize the term after the next term (current plus two).
 					$other = FinderIndexerHelper::tokenize($terms[$i + 2], $lang, true);
-					$other = $this->getTokenData($other);
+					$other = $this->loadToken($other, 'required');
 
-					// Set the required flag.
-					$other->required = true;
+					if ($other)
+					{
+						// Set the required flag.
+						$other->required = true;
 
-					// Add the token after the next token to the stack.
-					$this->included[] = $other;
-					$this->highlight  = array_merge($this->highlight, array_keys($other->matches));
+						// Add the token after the next token to the stack.
+						$this->addIncluded($other);
+					}
 
 					// Remove the processed phrases if possible.
-					if (($pk = array_search($terms[$i], $phrases, true)) !== false)
-					{
-						unset($phrases[$pk]);
-					}
+					$this->removeFirst($phrases, $phraseIndex, $terms[$i]);
 
-					if (($pk = array_search($terms[$i + 2], $phrases, true)) !== false)
-					{
-						unset($phrases[$pk]);
-					}
+					$this->removeFirst($phrases, $phraseIndex, $terms[$i + 2]);
 
 					// Remove the processed terms.
 					unset($terms[$i], $terms[$i + 1], $terms[$i + 2]);
@@ -1042,20 +1214,22 @@ class FinderIndexerQuery
 				{
 					// Tokenize the current term.
 					$token = FinderIndexerHelper::tokenize($terms[$i], $lang, true);
-					$token = $this->getTokenData($token);
+					$token = $this->loadToken($token, 'optional');
 
-					// Set the required flag.
-					$token->required = false;
+					if ($token)
+					{
+						// Set the required flag.
+						$token->required = false;
 
-					// Add the current token to the stack.
-					if ((bool) $token->matches)
-					{
-						$this->included[] = $token;
-						$this->highlight  = array_merge($this->highlight, array_keys($token->matches));
-					}
-					else
-					{
-						$this->ignored[] = $token;
+						// Add the current token to the stack.
+						if ((bool) $token->matches)
+						{
+							$this->addIncluded($token);
+						}
+						else
+						{
+							$this->ignored[] = $token;
+						}
 					}
 
 					// Skip the next token (the mode operator).
@@ -1063,32 +1237,28 @@ class FinderIndexerQuery
 
 					// Tokenize the term after the next term (current plus two).
 					$other = FinderIndexerHelper::tokenize($terms[$i + 2], $lang, true);
-					$other = $this->getTokenData($other);
+					$other = $this->loadToken($other, 'optional');
 
-					// Set the required flag.
-					$other->required = false;
+					if ($other)
+					{
+						// Set the required flag.
+						$other->required = false;
 
-					// Add the token after the next token to the stack.
-					if ((bool) $other->matches)
-					{
-						$this->included[] = $other;
-						$this->highlight  = array_merge($this->highlight, array_keys($other->matches));
-					}
-					else
-					{
-						$this->ignored[] = $other;
+						// Add the token after the next token to the stack.
+						if ((bool) $other->matches)
+						{
+							$this->addIncluded($other);
+						}
+						else
+						{
+							$this->ignored[] = $other;
+						}
 					}
 
 					// Remove the processed phrases if possible.
-					if (($pk = array_search($terms[$i], $phrases, true)) !== false)
-					{
-						unset($phrases[$pk]);
-					}
+					$this->removeFirst($phrases, $phraseIndex, $terms[$i]);
 
-					if (($pk = array_search($terms[$i + 2], $phrases, true)) !== false)
-					{
-						unset($phrases[$pk]);
-					}
+					$this->removeFirst($phrases, $phraseIndex, $terms[$i + 2]);
 
 					// Remove the processed terms.
 					unset($terms[$i], $terms[$i + 1], $terms[$i + 2]);
@@ -1106,27 +1276,26 @@ class FinderIndexerQuery
 
 				// Tokenize the next term (current plus one).
 				$other = FinderIndexerHelper::tokenize($terms[$i + 1], $lang, true);
-				$other = $this->getTokenData($other);
+				$other = $this->loadToken($other, 'optional');
 
-				// Set the required flag.
-				$other->required = false;
+				if ($other)
+				{
+					// Set the required flag.
+					$other->required = false;
 
-				// Add the token after the next token to the stack.
-				if ((bool) $other->matches)
-				{
-					$this->included[] = $other;
-					$this->highlight  = array_merge($this->highlight, array_keys($other->matches));
-				}
-				else
-				{
-					$this->ignored[] = $other;
+					// Add the token after the next token to the stack.
+					if ((bool) $other->matches)
+					{
+						$this->addIncluded($other);
+					}
+					else
+					{
+						$this->ignored[] = $other;
+					}
 				}
 
 				// Remove the processed phrase if possible.
-				if (($pk = array_search($terms[$i + 1], $phrases, true)) !== false)
-				{
-					unset($phrases[$pk]);
-				}
+				$this->removeFirst($phrases, $phraseIndex, $terms[$i + 1]);
 
 				// Remove the processed terms.
 				unset($terms[$i], $terms[$i + 1]);
@@ -1143,26 +1312,26 @@ class FinderIndexerQuery
 
 				// Tokenize the next term (current plus one).
 				$other = FinderIndexerHelper::tokenize($terms[$i + 1], $lang, true);
-				$other = $this->getTokenData($other);
+				$other = $this->loadToken($other, 'excluded');
 
-				// Set the required flag.
-				$other->required = false;
+				if ($other)
+				{
+					// Set the required flag.
+					$other->required = false;
 
-				// Add the next token to the stack.
-				if ((bool) $other->matches)
-				{
-					$this->excluded[] = $other;
-				}
-				else
-				{
-					$this->ignored[] = $other;
+					// Add the next token to the stack.
+					if ((bool) $other->matches)
+					{
+						$this->excluded[] = $other;
+					}
+					else
+					{
+						$this->ignored[] = $other;
+					}
 				}
 
 				// Remove the processed phrase if possible.
-				if (($pk = array_search($terms[$i + 1], $phrases, true)) !== false)
-				{
-					unset($phrases[$pk]);
-				}
+				$this->removeFirst($phrases, $phraseIndex, $terms[$i + 1]);
 
 				// Remove the processed terms.
 				unset($terms[$i], $terms[$i + 1]);
@@ -1182,20 +1351,19 @@ class FinderIndexerQuery
 		{
 			// Tokenize the phrase.
 			$token = FinderIndexerHelper::tokenize($phrases[$i], $lang, true);
-			$token = $this->getTokenData($token);
+			$token = $this->loadToken($token, 'required');
 
-			// Set the required flag.
-			$token->required = true;
+			if ($token)
+			{
+				// Set the required flag.
+				$token->required = true;
 
-			// Add the current token to the stack.
-			$this->included[] = $token;
-			$this->highlight  = array_merge($this->highlight, array_keys($token->matches));
+				// Add the current token to the stack.
+				$this->addIncluded($token);
+			}
 
 			// Remove the processed term if possible.
-			if (($pk = array_search($phrases[$i], $terms, true)) !== false)
-			{
-				unset($terms[$pk]);
-			}
+			$this->removeFirst($terms, $termIndex, $phrases[$i]);
 
 			// Remove the processed phrase.
 			unset($phrases[$i]);
@@ -1213,11 +1381,31 @@ class FinderIndexerQuery
 			// Make sure we are working with an array.
 			$tokens = is_array($tokens) ? $tokens : array($tokens);
 
+			// The same word or phrase gives the same result every time, so each one is processed once
+			$processed = array();
+
 			// Get the token data and required state for all the tokens.
 			foreach ($tokens as $token)
 			{
+				$key = $this->getTokenKey($token);
+
+				if ($key !== null)
+				{
+					if (isset($processed[$key]))
+					{
+						continue;
+					}
+
+					$processed[$key] = true;
+				}
+
 				// Get the token data.
-				$token = $this->getTokenData($token);
+				$token = $this->loadToken($token, $mode === 'AND' && !$token->phrase ? 'required' : 'optional');
+
+				if (!$token)
+				{
+					continue;
+				}
 
 				// Set the required flag for the token.
 				$token->required = $mode === 'AND' ? (!$token->phrase) : false;
@@ -1225,8 +1413,7 @@ class FinderIndexerQuery
 				// Add the token to the appropriate stack.
 				if ($token->required || (bool) $token->matches)
 				{
-					$this->included[] = $token;
-					$this->highlight  = array_merge($this->highlight, array_keys($token->matches));
+					$this->addIncluded($token);
 				}
 				else
 				{
@@ -1235,7 +1422,159 @@ class FinderIndexerQuery
 			}
 		}
 
+		// A term is required when any of its occurrences is required
+		foreach ($this->includedDuplicates as $duplicate)
+		{
+			if ($duplicate->required)
+			{
+				$this->includedTokens[$this->getTokenKey($duplicate)]->required = true;
+			}
+		}
+
+		$this->includedDuplicates = array();
+
 		return true;
+	}
+
+	/**
+	 * Method to remove the first occurrence of a value from a list, as array_search() and unset() do.
+	 * The positions of the values are indexed on the first call, so a long list is not searched from
+	 * its start for every value. The list must change only through this method while the index is used.
+	 *
+	 * @param   array       &$list   The list
+	 * @param   array|null  &$index  The index of the list, null to build it
+	 * @param   mixed       $value   The value to remove
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	private function removeFirst(array &$list, &$index, $value)
+	{
+		if ($index === null)
+		{
+			$index = array();
+
+			// Walk the list backwards, so the first occurrence of a value is the last of its positions
+			foreach (array_reverse($list, true) as $key => $item)
+			{
+				if (is_string($item))
+				{
+					$index[$item][] = $key;
+				}
+			}
+		}
+
+		if (!is_string($value) || empty($index[$value]))
+		{
+			return;
+		}
+
+		unset($list[array_pop($index[$value])]);
+	}
+
+	/**
+	 * Method to get the key of a token: its term and whether it is a phrase.
+	 *
+	 * @param   FinderIndexerToken  $token  A FinderIndexerToken object.
+	 *
+	 * @return  string|null  The key, or null if the value is not a token.
+	 *
+	 * @since   3.12.2
+	 */
+	private function getTokenKey($token)
+	{
+		return $token instanceof FinderIndexerToken ? $token->term . '|' . (int) $token->phrase : null;
+	}
+
+	/**
+	 * Method to get the data of a token. The data of a term is looked up in the database once, a
+	 * token with the same term gets a copy of it. Tokens that chooseTokens() did not choose are left out.
+	 *
+	 * @param   FinderIndexerToken  $token  A FinderIndexerToken object.
+	 * @param   string              $use    How the token is used: required, excluded or optional.
+	 *
+	 * @return  FinderIndexerToken|boolean  The token, or false if it is left out.
+	 *
+	 * @since   3.12.2
+	 * @throws  Exception on database error.
+	 */
+	private function loadToken($token, $use)
+	{
+		$key = $this->getTokenKey($token);
+
+		if ($key === null)
+		{
+			return $this->plannedTokens === null ? $this->getTokenData($token) : false;
+		}
+
+		// First pass: record the use, the highest priority counts
+		if ($this->plannedTokens !== null)
+		{
+			$priority = $use === 'optional' ? ($token->phrase ? 0 : 1) : 2;
+
+			if (!isset($this->plannedTokens[$key]) || $this->plannedTokens[$key] < $priority)
+			{
+				$this->plannedTokens[$key] = $priority;
+			}
+
+			return $token;
+		}
+
+		if (isset($this->loadedTokens[$key]))
+		{
+			$loaded = $this->loadedTokens[$key];
+
+			if ($loaded !== $token)
+			{
+				$token->matches    = $loaded->matches;
+				$token->suggestion = $loaded->suggestion;
+			}
+
+			return $token;
+		}
+
+		if ($this->allowedTokens !== null && !isset($this->allowedTokens[$key]))
+		{
+			return false;
+		}
+
+		$this->loadedTokens[$key] = $token;
+
+		return $this->getTokenData($token);
+	}
+
+	/**
+	 * Method to add a token to the included tokens and its matches to the terms to highlight. A token
+	 * with the same term as an included token is not added again.
+	 *
+	 * @param   FinderIndexerToken  $token  A FinderIndexerToken object.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	private function addIncluded($token)
+	{
+		$key = $this->getTokenKey($token);
+
+		if ($key !== null && isset($this->includedTokens[$key]))
+		{
+			if ($this->includedTokens[$key] !== $token)
+			{
+				$this->includedDuplicates[] = $token;
+			}
+
+			return;
+		}
+
+		if ($key !== null)
+		{
+			$this->includedTokens[$key] = $token;
+		}
+
+		$this->included[] = $token;
+		$this->highlight  = array_merge($this->highlight, array_keys($token->matches));
 	}
 
 	/**
