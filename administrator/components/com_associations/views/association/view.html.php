@@ -152,7 +152,8 @@ class AssociationsViewAssociation extends JViewLegacy
 	/**
 	 * Splits a target value, such as fr-FR:12:edit, into its language tag, item id and action.
 	 *
-	 * A part that is not a language tag, an id or a command is left empty, or 0 for the id.
+	 * A language code is up to 7 letters, digits and hyphens, as content languages allow. A part that is not a language
+	 * code, an id or a command is left empty, or 0 for the id.
 	 *
 	 * @param   string  $target  The target value from the request.
 	 *
@@ -164,7 +165,7 @@ class AssociationsViewAssociation extends JViewLegacy
 	{
 		list($language, $id, $action) = array_pad(preg_split('#[\:]+#', (string) $target), 3, '');
 
-		$language = preg_match('/^[a-z]{2,3}-[A-Z]{2}$/', $language) ? $language : '';
+		$language = preg_match('/^[A-Za-z0-9-]{2,7}\z/', $language) ? $language : '';
 		$id       = (string) (int) $id;
 		$action   = JFilterInput::getInstance()->clean($action, 'cmd');
 
