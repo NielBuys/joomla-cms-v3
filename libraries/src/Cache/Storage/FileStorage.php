@@ -136,8 +136,18 @@ class FileStorage extends CacheStorage
 
 					if ($data !== false)
 					{
-						// Remove the initial die() statement
-						return str_replace('<?php die("Access Denied"); ?>#x#', '', $data);
+						$guard = '<?php die("Access Denied"); ?>#x#';
+
+						/*
+						 * A cache file starts with the die() statement. Refuse any other file, and remove only
+						 * that leading statement: the same text inside the data is part of the data.
+						 */
+						if (!str_starts_with($data, $guard))
+						{
+							return false;
+						}
+
+						return substr($data, strlen($guard));
 					}
 				}
 			}

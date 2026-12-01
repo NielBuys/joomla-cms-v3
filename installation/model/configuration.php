@@ -33,6 +33,16 @@ class InstallationModelConfiguration extends JModelBase
 		// Get the options as an object for easier handling.
 		$options = ArrayHelper::toObject($options);
 
+		// Security check for remote database hosts, the options in the session might not have passed it
+		if (!InstallationHelperDatabase::checkRemoteDbHost($options))
+		{
+			// Messages have been enqueued by the check
+			return false;
+		}
+
+		// Remember that this session writes the configuration, it may finish the installation afterwards
+		JFactory::getSession()->set('setup.started', true);
+
 		// Attempt to create the configuration.
 		if (!$this->createConfiguration($options))
 		{

@@ -41,7 +41,11 @@ class ModFinderHelper
 		// Create hidden input elements for each part of the URI.
 		foreach ($uri->getQuery(true) as $n => $v)
 		{
-			$fields[] = '<input type="hidden" name="' . $n . '" value="' . $v . '" />';
+			if (is_scalar($v))
+			{
+				$fields[] = '<input type="hidden" name="' . htmlspecialchars($n, ENT_COMPAT, 'UTF-8')
+					. '" value="' . htmlspecialchars($v, ENT_COMPAT, 'UTF-8') . '" />';
+			}
 		}
 
 		// Add a field for Itemid if we need one.
