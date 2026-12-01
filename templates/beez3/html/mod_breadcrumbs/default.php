@@ -40,7 +40,7 @@ defined('_JEXEC') or die;
 		// Render all but last item - along with separator
 		if (!empty($item->link))
 		{
-			echo '<a href="' . $item->link . '" class="pathway">' . $item->name . '</a>';
+			echo '<a href="' . htmlspecialchars($item->link, ENT_QUOTES, 'UTF-8', false) . '" class="pathway">' . $item->name . '</a>';
 		}
 		else
 		{
