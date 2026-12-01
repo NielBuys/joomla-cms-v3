@@ -14,6 +14,7 @@ use Joomla\CMS\Authentication\Authentication;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Registry\Registry;
 use Joomla\Utilities\IpHelper;
@@ -164,6 +165,12 @@ class PlgSystemLoginban extends CMSPlugin
 		{
 			$this->refuseLogin();
 
+			return;
+		}
+
+		// No password was checked, the login was refused because a CAPTCHA was required
+		if ($this->isCaptchaRefusal($response))
+		{
 			return;
 		}
 
@@ -399,6 +406,39 @@ class PlgSystemLoginban extends CMSPlugin
 		}
 
 		return !isset($response->username) || (string) $response->username === '';
+	}
+
+	/**
+	 * Whether a failed login was refused because a CAPTCHA was required, before any password was checked (see
+	 * AuthenticationResponse::$captcha_required).
+	 *
+	 * All authentication plugins share one response, and another plugin that checks passwords does not always
+	 * replace the message of an earlier failure. So the mark only counts when no other authentication plugin than
+	 * the login CAPTCHA and the cookie (remember me) plugin is enabled.
+	 *
+	 * @param   array  $response  The authentication response.
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	protected function isCaptchaRefusal(array $response)
+	{
+		if (!isset($response['captcha_required'], $response['error_message']) || !is_string($response['captcha_required'])
+			|| $response['captcha_required'] === '' || $response['captcha_required'] !== $response['error_message'])
+		{
+			return false;
+		}
+
+		foreach ((array) PluginHelper::getPlugin('authentication') as $plugin)
+		{
+			if (!isset($plugin->name) || !in_array($plugin->name, array('logincaptcha', 'cookie'), true))
+			{
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

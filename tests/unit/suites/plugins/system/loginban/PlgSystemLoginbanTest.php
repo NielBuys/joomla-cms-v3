@@ -138,6 +138,8 @@ class PlgSystemLoginbanTest extends TestCaseDatabase
 
 	protected function tearDown(): void
 	{
+		TestReflection::setValue('JPluginHelper', 'plugins', null);
+
 		$_SERVER = $this->backupServer;
 		$_POST   = $this->backupPost;
 
@@ -658,5 +660,64 @@ class PlgSystemLoginbanTest extends TestCaseDatabase
 
 		$this->assertNotNull($this->getRow('192.0.2.10'));
 		$this->assertSame('{"lift_bans":"1"}', $table->params);
+	}
+
+	/**
+	 * A login refused because a CAPTCHA was required checked no password, so it is not a failure to count; it is
+	 * counted when a later authentication plugin set its own error message (it checked a password).
+	 */
+	public function testCaptchaRefusalsAreNotCounted()
+	{
+		$this->setAuthenticationPlugins(array('logincaptcha', 'cookie'));
+		$plugin = $this->getPlugin(array('max_failures' => 1));
+
+		$plugin->onUserLoginFailure(
+			array(
+				'username' => 'sample', 'type' => 'Joomla', 'status' => Authentication::STATUS_FAILURE,
+				'error_message' => 'Please complete the CAPTCHA to log in.', 'captcha_required' => 'Please complete the CAPTCHA to log in.',
+			)
+		);
+		$this->assertNull($this->getRow('192.0.2.10'));
+
+		$plugin->onUserLoginFailure(
+			array(
+				'username' => 'sample', 'type' => 'LDAP', 'status' => Authentication::STATUS_FAILURE,
+				'error_message' => 'Username and password do not match.', 'captcha_required' => 'Please complete the CAPTCHA to log in.',
+			)
+		);
+		$this->assertSame(1, (int) $this->getRow('192.0.2.10')->failures);
+	}
+
+	/**
+	 * Sets the enabled authentication plugins.
+	 */
+	protected function setAuthenticationPlugins(array $names)
+	{
+		$plugins = array();
+
+		foreach ($names as $name)
+		{
+			$plugins[] = (object) array('type' => 'authentication', 'name' => $name, 'params' => '{}', 'id' => count($plugins) + 1);
+		}
+
+		TestReflection::setValue('JPluginHelper', 'plugins', $plugins);
+	}
+
+	/**
+	 * With another authentication plugin that checks passwords, the mark is not trusted: the failure is counted.
+	 */
+	public function testCaptchaRefusalIsCountedWithAnotherPasswordPlugin()
+	{
+		$this->setAuthenticationPlugins(array('logincaptcha', 'ldap', 'cookie'));
+		$plugin = $this->getPlugin(array('max_failures' => 5));
+
+		$plugin->onUserLoginFailure(
+			array(
+				'username' => 'sample', 'type' => 'LDAP', 'status' => Authentication::STATUS_FAILURE,
+				'error_message' => 'Please complete the CAPTCHA to log in.', 'captcha_required' => 'Please complete the CAPTCHA to log in.',
+			)
+		);
+
+		$this->assertSame(1, (int) $this->getRow('192.0.2.10')->failures);
 	}
 }
