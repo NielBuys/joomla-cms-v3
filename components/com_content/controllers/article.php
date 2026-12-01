@@ -10,6 +10,7 @@
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Categories\CategoryChangeTrait;
+use Joomla\Registry\Registry;
 use Joomla\Utilities\ArrayHelper;
 
 /**
@@ -451,13 +452,32 @@ class ContentControllerArticle extends JControllerForm
 		{
 			$url = $this->input->getString('url', '');
 			$id = $this->input->getInt('id', 0);
-			$viewName = $this->input->getString('view', $this->default_view);
-			$model = $this->getModel($viewName);
+
+			// Votes are stored by the article model, whatever the view of the request
+			$model = $this->getModel('Article', 'ContentModel', array('ignore_request' => false));
 
 			// Don't redirect to an external URL.
 			if (!JUri::isInternal($url))
 			{
 				$url = JRoute::_('index.php');
+			}
+
+			// Only accept votes for articles the current user is allowed to see (published and within the view levels)
+			try
+			{
+				$item = $id ? $model->getItem($id) : null;
+			}
+			catch (Exception $e)
+			{
+				$item = null;
+			}
+
+			if (!is_object($item) || $item instanceof Exception || (int) $item->state !== 1
+				|| !($item->params instanceof Registry) || !$item->params->get('access-view'))
+			{
+				$this->setRedirect($url, JText::_('COM_CONTENT_ARTICLE_VOTE_NOT_ALLOWED'), 'error');
+
+				return;
 			}
 
 			if ($model->storeVote($id, $user_rating))
