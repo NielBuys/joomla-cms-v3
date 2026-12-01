@@ -39,6 +39,11 @@ class FeedFactory
 	 */
 	public function getFeed($uri)
 	{
+		if (!$this->isAllowedUri($uri))
+		{
+			throw new \InvalidArgumentException('The feed URI must use http or https.');
+		}
+
 		// Create the XMLReader object.
 		$reader = new \XMLReader;
 
@@ -92,6 +97,34 @@ class FeedFactory
 		$parser = $this->_fetchFeedParser($reader->name, $reader);
 
 		return $parser->parse();
+	}
+
+	/**
+	 * Method to check that a feed URI may be read: only feeds on the web (http and https), never local files or
+	 * other stream wrappers.
+	 *
+	 * @param   string  $uri  The URI of the feed.
+	 *
+	 * @return  boolean  True if the URI may be read.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function isAllowedUri($uri)
+	{
+		// A URI object is read as its string
+		if (is_object($uri) && method_exists($uri, '__toString'))
+		{
+			$uri = (string) $uri;
+		}
+
+		if (!is_string($uri))
+		{
+			return false;
+		}
+
+		$scheme = parse_url($uri, PHP_URL_SCHEME);
+
+		return is_string($scheme) && in_array(strtolower($scheme), array('http', 'https'), true);
 	}
 
 	/**
