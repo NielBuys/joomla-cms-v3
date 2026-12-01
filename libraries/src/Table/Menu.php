@@ -132,7 +132,7 @@ class Menu extends Nested
 		// A URL menu item links to a page, not to script or inline data.
 		if ($this->type === 'url' && static::isScriptLink((string) $this->link))
 		{
-			$this->setError(\JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+			$this->setError(\JText::_('JLIB_DATABASE_ERROR_MENU_LINK_SCHEME_NOT_ALLOWED'));
 
 			return false;
 		}

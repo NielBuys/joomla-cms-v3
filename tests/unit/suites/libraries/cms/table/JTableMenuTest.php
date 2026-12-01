@@ -13,6 +13,13 @@
 class JTableMenuTest extends TestCase
 {
 	/**
+	 * The table of the last check.
+	 *
+	 * @var  JTableMenu
+	 */
+	private $table;
+
+	/**
 	 * Runs check() on a menu item of the given type and link.
 	 *
 	 * @param   string  $type  The menu item type.
@@ -23,6 +30,7 @@ class JTableMenuTest extends TestCase
 	private function check($type, $link)
 	{
 		$table = (new ReflectionClass('JTableMenu'))->newInstanceWithoutConstructor();
+		$this->table = $table;
 
 		$table->title  = 'A link';
 		$table->alias  = 'a-link';
@@ -107,6 +115,7 @@ class JTableMenuTest extends TestCase
 	public function testRefusesScriptLinks($link)
 	{
 		$this->assertFalse($this->check('url', $link));
+		$this->assertSame(JText::_('JLIB_DATABASE_ERROR_MENU_LINK_SCHEME_NOT_ALLOWED'), $this->table->getError());
 	}
 
 	/**
