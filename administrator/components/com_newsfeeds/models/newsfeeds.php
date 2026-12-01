@@ -206,10 +206,12 @@ class NewsfeedsModelNewsfeeds extends JModelList
 			$query->where($db->quoteName('a.access') . ' = ' . (int) $access);
 		}
 
-		// Implement View Level Access
+		// Implement View Level Access, for the newsfeed and its category
 		if (!$user->authorise('core.admin'))
 		{
-			$query->where($db->quoteName('a.access') . ' IN (' . implode(',', $user->getAuthorisedViewLevels()) . ')');
+			$groups = implode(',', ArrayHelper::toInteger($user->getAuthorisedViewLevels()));
+			$query->where($db->quoteName('a.access') . ' IN (' . $groups . ')')
+				->where($db->quoteName('c.access') . ' IN (' . $groups . ')');
 		}
 
 		// Filter by published state.
