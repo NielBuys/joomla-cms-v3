@@ -39,6 +39,16 @@ class CategoriesModelCategoryTest extends TestCaseDatabase
 		JFactory::$language           = $this->getMockLanguage();
 		JTable::addIncludePath(JPATH_ADMINISTRATOR . '/components/com_categories/tables');
 		TestReflection::setValue('JPluginHelper', 'plugins', array());
+
+		// The batch commands look the category type up by its table; the fixture has no valid table definitions
+		$db = self::$driver;
+		$db->setQuery('DELETE FROM ' . $db->quoteName('#__content_types') . ' WHERE ' . $db->quoteName('type_alias') . ' != ' . $db->quote('com_content.category'))
+			->execute();
+		$db->setQuery(
+			'UPDATE ' . $db->quoteName('#__content_types') . ' SET ' . $db->quoteName('table') . ' = '
+			. $db->quote('{"special":{"dbtable":"#__categories","key":"id","type":"Category","prefix":"JTable","config":"array()"},'
+			. '"common":{"dbtable":"#__ucm_content","key":"ucm_id","type":"Corecontent","prefix":"JTable","config":"array()"}}')
+		)->execute();
 	}
 
 	/**
@@ -132,5 +142,41 @@ class CategoriesModelCategoryTest extends TestCaseDatabase
 
 		$access = self::$driver->setQuery('SELECT access FROM #__categories WHERE id IN (11, 19) ORDER BY id')->loadColumn();
 		$this->assertSame(array(1, 1), array_map('intval', $access));
+	}
+
+	/**
+	 * Test cases for a batch move without a valid parent
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesBatchMoveWithoutParent()
+	{
+		return array(
+			'non-numeric parent' => array('abc'),
+			'negative parent' => array('-5'),
+			'parent that does not exist' => array('99999'),
+		);
+	}
+
+	/**
+	 * Tests that a batch move without a valid parent is refused and moves nothing.
+	 *
+	 * @param   string  $parent  The batch[category_id] value
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @dataProvider  casesBatchMoveWithoutParent
+	 */
+	public function testBatchMoveWithoutParent($parent)
+	{
+		$before = self::$driver->setQuery('SELECT parent_id, lft, rgt FROM #__categories WHERE id = 19')->loadAssoc();
+		$model  = $this->getModel();
+
+		$this->assertFalse($model->batch(array('category_id' => $parent, 'move_copy' => 'm'), array(19), array()));
+		$this->assertSame(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'), $model->getError());
+		$this->assertSame($before, self::$driver->setQuery('SELECT parent_id, lft, rgt FROM #__categories WHERE id = 19')->loadAssoc());
 	}
 }

@@ -1387,6 +1387,14 @@ class CategoriesModelCategory extends JModelAdmin
 		$query = $db->getQuery(true);
 		$extension = JFactory::getApplication()->input->get('extension', '', 'word');
 
+		// A move needs a parent: without one the checks below would be skipped and the rows still stored
+		if ($parentId <= 0)
+		{
+			$this->setError(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'));
+
+			return false;
+		}
+
 		// Check that the parent exists.
 		if ($parentId)
 		{
@@ -1399,12 +1407,10 @@ class CategoriesModelCategory extends JModelAdmin
 
 					return false;
 				}
-				else
-				{
-					// Non-fatal error.
-					$this->setError(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'));
-					$parentId = 0;
-				}
+
+				$this->setError(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'));
+
+				return false;
 			}
 
 			// Check that user has create permission for parent category.
