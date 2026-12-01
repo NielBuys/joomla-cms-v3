@@ -132,7 +132,7 @@ $listDirn  = $this->escape($this->state->get('list.direction'));
 						<?php if ($item->image) : ?>
 							<?php echo JHtml::_('image', 'mod_languages/' . $item->image . '.gif', $item->language_title, array('title' => $item->language_title), true); ?>
 						<?php else : ?>
-							<span class="label" title="<?php echo $item->language_title; ?>"><?php echo $item->language_sef; ?></span>
+							<span class="label" title="<?php echo $this->escape($item->language_title); ?>"><?php echo $item->language_sef; ?></span>
 						<?php endif; ?>
 					<?php endif;?>
 				</td>
