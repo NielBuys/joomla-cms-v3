@@ -474,16 +474,16 @@
         },
         {
             "name": "joomla/filter",
-            "version": "1.4.9",
+            "version": "1.4.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/NielBuys/j3_filter.git",
-                "reference": "f7d260350675e92cfafd8c8e3a0a9f5a0da6022b"
+                "reference": "203602989e48e2a5145c6579c6511b9226f6eeac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/NielBuys/j3_filter/zipball/f7d260350675e92cfafd8c8e3a0a9f5a0da6022b",
-                "reference": "f7d260350675e92cfafd8c8e3a0a9f5a0da6022b",
+                "url": "https://api.github.com/repos/NielBuys/j3_filter/zipball/203602989e48e2a5145c6579c6511b9226f6eeac",
+                "reference": "203602989e48e2a5145c6579c6511b9226f6eeac",
                 "shasum": ""
             },
             "require": {
@@ -525,7 +525,7 @@
                 "joomla"
             ],
             "support": {
-                "source": "https://github.com/NielBuys/j3_filter/tree/1.4.9"
+                "source": "https://github.com/NielBuys/j3_filter/tree/1.4.10"
             },
             "funding": [
                 {
@@ -537,7 +537,7 @@
                     "url": "https://community.joomla.org/sponsorship-campaigns.html"
                 }
             ],
-            "time": "2026-10-31T12:03:02+00:00"
+            "time": "2026-12-01T17:21:05+00:00"
         },
         {
             "name": "joomla/image",

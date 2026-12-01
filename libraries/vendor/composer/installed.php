@@ -83,9 +83,9 @@
             'dev_requirement' => false,
         ),
         'joomla/filter' => array(
-            'pretty_version' => '1.4.9',
-            'version' => '1.4.9.0',
-            'reference' => 'f7d260350675e92cfafd8c8e3a0a9f5a0da6022b',
+            'pretty_version' => '1.4.10',
+            'version' => '1.4.10.0',
+            'reference' => '203602989e48e2a5145c6579c6511b9226f6eeac',
             'type' => 'joomla-package',
             'install_path' => __DIR__ . '/../joomla/filter',
             'aliases' => array(),
