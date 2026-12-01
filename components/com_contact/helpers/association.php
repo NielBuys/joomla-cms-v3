@@ -40,7 +40,33 @@ abstract class ContactHelperAssociation extends CategoryHelperAssociation
 		{
 			if ($id)
 			{
-				$associations = JLanguageAssociations::getAssociations('com_contact', '#__contact_details', 'com_contact.item', $id);
+				$user      = JFactory::getUser();
+				$groups    = implode(',', array_map('intval', $user->getAuthorisedViewLevels()));
+				$db        = JFactory::getDbo();
+				$advClause = array();
+
+				// Filter by user groups
+				$advClause[] = 'c2.access IN (' . $groups . ')';
+
+				// Filter by current language
+				$advClause[] = 'c2.language != ' . $db->quote(JFactory::getLanguage()->getTag());
+
+				if (!$user->authorise('core.edit.state', 'com_contact') && !$user->authorise('core.edit', 'com_contact'))
+				{
+					// Filter by start and end dates.
+					$nullDate = $db->quote($db->getNullDate());
+					$nowDate  = $db->quote(JFactory::getDate()->toSql());
+
+					$advClause[] = '(c2.publish_up IS NULL OR c2.publish_up = ' . $nullDate . ' OR c2.publish_up <= ' . $nowDate . ')';
+					$advClause[] = '(c2.publish_down IS NULL OR c2.publish_down = ' . $nullDate . ' OR c2.publish_down >= ' . $nowDate . ')';
+
+					// Filter by published
+					$advClause[] = 'c2.published = 1';
+				}
+
+				$associations = JLanguageAssociations::getAssociations(
+					'com_contact', '#__contact_details', 'com_contact.item', $id, 'id', 'alias', 'catid', $advClause
+				);
 
 				$return = array();
 

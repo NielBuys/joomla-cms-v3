@@ -12,6 +12,7 @@ defined('JPATH_PLATFORM') or die;
 
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Input\Input;
+use Joomla\CMS\User\UserHelper;
 use Joomla\CMS\Version;
 use Joomla\Registry\Registry;
 
@@ -503,12 +504,15 @@ class AdministratorApplication extends CMSApplication
 
 		$this->set('themeFile', $file . '.php');
 
-		// Safety check for when configuration.php root_user is in use.
-		$rootUser = $this->get('root_user');
+		// Safety check for when configuration.php root_user or root_user_name is in use.
+		$rootUser     = UserHelper::normaliseRootUser($this->get('root_user'));
+		$rootUserName = UserHelper::normaliseRootUser($this->get('root_user_name'));
 
-		if (property_exists('\JConfig', 'root_user'))
+		if ($rootUser !== '' || $rootUserName !== '')
 		{
-			if (\JFactory::getUser()->get('username') === $rootUser || \JFactory::getUser()->id === (string) $rootUser)
+			$user = \JFactory::getUser();
+
+			if (UserHelper::isRootUser($rootUser, $rootUserName, $user->id, $user->username))
 			{
 				$this->enqueueMessage(
 					\JText::sprintf(
@@ -521,14 +525,23 @@ class AdministratorApplication extends CMSApplication
 			// Show this message to superusers too
 			elseif (\JFactory::getUser()->authorise('core.admin'))
 			{
-				$this->enqueueMessage(
-					\JText::sprintf(
-						'JWARNING_REMOVE_ROOT_USER_ADMIN',
-						$rootUser,
-						'index.php?option=com_config&task=config.removeroot&' . \JSession::getFormToken() . '=1'
-					),
-					'error'
-				);
+				$removeLink = 'index.php?option=com_config&task=config.removeroot&' . \JSession::getFormToken() . '=1';
+
+				if ($rootUser !== '')
+				{
+					$this->enqueueMessage(
+						\JText::sprintf('JWARNING_REMOVE_ROOT_USER_ADMIN', htmlspecialchars($rootUser, ENT_QUOTES, 'UTF-8'), $removeLink),
+						'error'
+					);
+				}
+
+				if ($rootUserName !== '')
+				{
+					$this->enqueueMessage(
+						\JText::sprintf('JWARNING_REMOVE_ROOT_USER_NAME_ADMIN', htmlspecialchars($rootUserName, ENT_QUOTES, 'UTF-8'), $removeLink),
+						'error'
+					);
+				}
 			}
 		}
 

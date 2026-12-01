@@ -85,6 +85,14 @@ class FieldsModelField extends JModelAdmin
 	 */
 	public function save($data)
 	{
+		// The user must manage the component of the context the field is saved in
+		if (!$this->canSaveContext($data))
+		{
+			$this->setError(JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+
+			return false;
+		}
+
 		$field = null;
 
 		if (isset($data['id']) && $data['id'])
@@ -109,6 +117,21 @@ class FieldsModelField extends JModelAdmin
 				$this->setError(JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
 
 				return false;
+			}
+
+			/*
+			 * Putting a field into another group (or a new field into a group) needs the edit permission on that
+			 * group, as the batch move does, and the group has to be of the same context as the field.
+			 */
+			if (!$field || (int) $field->group_id !== (int) $data['group_id'])
+			{
+				if ($this->getGroupContext($data['group_id']) !== (string) $context
+					|| !JFactory::getUser()->authorise('core.edit', $component . '.fieldgroup.' . (int) $data['group_id']))
+				{
+					$this->setError(JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+
+					return false;
+				}
 			}
 		}
 
@@ -760,6 +783,62 @@ class FieldsModelField extends JModelAdmin
 	}
 
 	/**
+	 * Method to check that a field may be saved: it must keep its stored context and the user must manage the
+	 * component of the context. The context of the request alone is not enough, it can differ from the one the
+	 * administrator entry point checked (for example through a shared session with the site).
+	 *
+	 * @param   array  $data  The form data.
+	 *
+	 * @return  boolean  True if the field may be saved.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function canSaveContext(array $data)
+	{
+		$context  = isset($data['context']) && is_string($data['context']) ? $data['context'] : '';
+		$recordId = isset($data['id']) ? (int) $data['id'] : 0;
+
+		if ($recordId)
+		{
+			$table = $this->getTable();
+
+			if ($table->load($recordId))
+			{
+				// An existing field must not be moved into another context
+				if ($context !== '' && $context !== (string) $table->context)
+				{
+					return false;
+				}
+
+				$context = (string) $table->context;
+			}
+		}
+
+		if ($context === '')
+		{
+			$context = (string) $this->getState('field.context');
+		}
+
+		return $this->canManageContext($context);
+	}
+
+	/**
+	 * Method to check that the current user may manage the component of a context.
+	 *
+	 * @param   string  $context  The context, e.g. com_content.article.
+	 *
+	 * @return  boolean  True if the user has core.manage on the component of the context.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function canManageContext($context)
+	{
+		list($component) = explode('.', (string) $context);
+
+		return $component !== '' && JFactory::getUser()->authorise('core.manage', $component);
+	}
+
+	/**
 	 * Method to test whether a record can be deleted.
 	 *
 	 * @param   object  $record  A record object.
@@ -770,7 +849,7 @@ class FieldsModelField extends JModelAdmin
 	 */
 	protected function canDelete($record)
 	{
-		if (empty($record->id) || $record->state != -2)
+		if (empty($record->id) || $record->state != -2 || !$this->canManageContext(isset($record->context) ? $record->context : ''))
 		{
 			return false;
 		}
@@ -792,6 +871,12 @@ class FieldsModelField extends JModelAdmin
 	 */
 	protected function canEditState($record)
 	{
+		// The user must manage the component of the record, not only the one of the request
+		if (!$this->canManageContext(isset($record->context) ? $record->context : ''))
+		{
+			return false;
+		}
+
 		$user  = JFactory::getUser();
 		$parts = FieldsHelper::extract($record->context);
 
@@ -1089,6 +1174,14 @@ class FieldsModelField extends JModelAdmin
 				continue;
 			}
 
+			// Every field must belong to a component the user may manage, before any batch command runs
+			if (!$this->canManageContext($table->context))
+			{
+				$this->setError(JText::_('JLIB_APPLICATION_ERROR_BATCH_CANNOT_EDIT'));
+
+				return false;
+			}
+
 			list($component) = explode('.', (string) $table->context);
 			$fieldContexts[(int) $pk] = $component . '.field.' . (int) $pk;
 		}
@@ -1107,13 +1200,7 @@ class FieldsModelField extends JModelAdmin
 	 */
 	protected function getGroupComponent($groupId)
 	{
-		$db    = $this->getDbo();
-		$query = $db->getQuery(true)
-			->select($db->quoteName('context'))
-			->from($db->quoteName('#__fields_groups'))
-			->where($db->quoteName('id') . ' = ' . (int) $groupId);
-
-		$context = $db->setQuery($query)->loadResult();
+		$context = $this->getGroupContext($groupId);
 
 		if ($context === null)
 		{
@@ -1123,6 +1210,28 @@ class FieldsModelField extends JModelAdmin
 		list($component) = explode('.', $context);
 
 		return $component;
+	}
+
+	/**
+	 * Returns the context of a field group.
+	 *
+	 * @param   integer  $groupId  The id of the field group.
+	 *
+	 * @return  string|null  The context, or null when the group does not exist.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function getGroupContext($groupId)
+	{
+		$db    = $this->getDbo();
+		$query = $db->getQuery(true)
+			->select($db->quoteName('context'))
+			->from($db->quoteName('#__fields_groups'))
+			->where($db->quoteName('id') . ' = ' . (int) $groupId);
+
+		$context = $db->setQuery($query)->loadResult();
+
+		return $context === null ? null : (string) $context;
 	}
 
 	/**

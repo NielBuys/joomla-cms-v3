@@ -221,4 +221,40 @@ class JFormFieldPasswordTest extends TestCase
 			'Line:' . __LINE__ . ' The field with no value and no checked attribute did not produce the right html'
 		);
 	}
+
+	/**
+	 * Tests that a locked password field does not show the length of the stored password.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	public function testLockedFieldHidesPasswordLength()
+	{
+		JFactory::$document = $this->getMockDocument();
+
+		$inputs = array();
+
+		foreach (array('abc', 'a-much-longer-stored-password') as $value)
+		{
+			$field = new JFormFieldPassword;
+			$field->setup(simplexml_load_string('<field name="myName" type="password" lock="true" />'), $value);
+
+			$input = $field->input;
+
+			$this->assertStringNotContainsString($value, $input);
+			$this->assertStringContainsString('placeholder="**********"', $input);
+			$this->assertStringContainsString('value=""', $input);
+
+			$inputs[] = $input;
+		}
+
+		$this->assertSame($inputs[0], $inputs[1]);
+
+		// Without a stored password there is no placeholder
+		$field = new JFormFieldPassword;
+		$field->setup(simplexml_load_string('<field name="myName" type="password" lock="true" />'), '');
+
+		$this->assertStringNotContainsString('placeholder=', $field->input);
+	}
 }

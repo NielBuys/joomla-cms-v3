@@ -52,7 +52,7 @@ if (!empty($this->items))
 			<?php if ($this->params->get('filter_field') === 'tag') :?>
 			<select name="filter_tag" id="filter_tag" onchange="document.adminForm.submit();">
 				<option value=""><?php echo JText::_('JOPTION_SELECT_TAG'); ?></option>
-				<?php echo JHtml::_('select.options', JHtml::_('tag.options', true, true), 'value', 'text', $this->state->get('filter.tag')); ?>
+				<?php echo JHtml::_('select.options', JHtml::_('tag.options', array('filter.published' => array(1)), true), 'value', 'text', $this->state->get('filter.tag')); ?>
 			</select>
 			<?php elseif ($this->params->get('filter_field') === 'month') : ?>
 			<select name="filter-search" id="filter-search" onchange="document.adminForm.submit();">

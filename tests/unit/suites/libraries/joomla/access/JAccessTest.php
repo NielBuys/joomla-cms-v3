@@ -50,6 +50,64 @@ class JAccessTest extends TestCaseDatabase
 	}
 
 	/**
+	 * Test cases for the emergency root user in getAuthorisedViewLevels(): user 99 has no groups, so only the
+	 * settings give it the super user levels.
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesGetAuthorisedViewLevelsRootUser()
+	{
+		return array(
+			'int id' => array(99, '', 'test', true),
+			'digits id' => array('99', '', 'test', true),
+			'leading zero digits id' => array('099', '', 'test', true),
+			'id, numeric username' => array('42', '', '42', false),
+			'decimal is no id' => array('99.0', '', 'test', false),
+			'a username in root_user matches nothing' => array('test', '', 'test', false),
+			'name matches' => array('', 'test', 'test', true),
+			'numeric name matches' => array('', '1001', '1001', true),
+			'name is case sensitive' => array('', 'Test', 'test', false),
+			'both set, name matches' => array('42', 'test', 'test', true),
+		);
+	}
+
+	/**
+	 * Tests that \Joomla\CMS\Access\Access::getAuthorisedViewLevels() uses both emergency root user settings.
+	 *
+	 * @param   mixed    $rootUser      The root_user setting
+	 * @param   mixed    $rootUserName  The root_user_name setting
+	 * @param   string   $username      The username given to user 99
+	 * @param   boolean  $expected      Whether the super user levels are expected
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @dataProvider  casesGetAuthorisedViewLevelsRootUser
+	 */
+	public function testGetAuthorisedViewLevelsRootUser($rootUser, $rootUserName, $username, $expected)
+	{
+		$this->saveFactoryState();
+		JFactory::$config = new \Joomla\Registry\Registry(array('root_user' => $rootUser, 'root_user_name' => $rootUserName));
+
+		// getAuthorisedViewLevels() reads the user through JUser::getInstance()
+		$user = JUser::getInstance(99);
+		$user->username = $username;
+
+		try
+		{
+			// Level 3 (Special) is only given to user 99 through the super user group
+			$this->assertSame($expected, in_array(3, \Joomla\CMS\Access\Access::getAuthorisedViewLevels(99)));
+		}
+		finally
+		{
+			TestReflection::setValue('JUser', 'instances', array());
+			$this->restoreFactoryState();
+		}
+	}
+
+	/**
 	 * Test cases for testCheck
 	 *
 	 * Each test case provides

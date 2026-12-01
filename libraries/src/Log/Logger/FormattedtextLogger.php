@@ -132,16 +132,10 @@ class FormattedtextLogger extends Logger
 			return;
 		}
 
-		// Initialise the file if not already done.
-		$this->initFile();
-
 		// Format all lines and write to file.
 		$lines = array_map(array($this, 'formatLine'), $this->deferredEntries);
 
-		if (!\JFile::append($this->path, implode("\n", $lines) . "\n"))
-		{
-			throw new \RuntimeException('Cannot write to log file.');
-		}
+		$this->appendToFile(implode("\n", $lines) . "\n");
 	}
 
 	/**
@@ -164,17 +158,11 @@ class FormattedtextLogger extends Logger
 		// Write it immediately.
 		else
 		{
-			// Initialise the file if not already done.
-			$this->initFile();
-
 			// Write the new entry to the file.
 			$line = $this->formatLine($entry);
 			$line .= "\n";
 
-			if (!\JFile::append($this->path, $line))
-			{
-				throw new \RuntimeException('Cannot write to log file.');
-			}
+			$this->appendToFile($line);
 		}
 	}
 
@@ -259,9 +247,135 @@ class FormattedtextLogger extends Logger
 	}
 
 	/**
-	 * Method to initialise the log file.  This will create the folder path to the file if it doesn't already
-	 * exist and also get a new file header if the file doesn't already exist.  If the file already exists it
-	 * will simply open it for writing.
+	 * Method to append data to the log file. If the file does not exist or is empty, the file header is written
+	 * in the same write operation. Opening, locking, the emptiness check and the write all use one file handle,
+	 * so the file can never be (re)created without its header, even if it is removed concurrently.
+	 *
+	 * @param   string  $data  The formatted log lines to append.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @throws  \RuntimeException  If the log file can not be written
+	 */
+	protected function appendToFile($data)
+	{
+		// Make sure the folder exists in which to create the log file.
+		if (!is_dir(dirname($this->path)))
+		{
+			\JFolder::create(dirname($this->path));
+		}
+
+		// "c+b" creates the file if missing without truncating it and keeps the pointer at the start.
+		$handle = @fopen($this->path, 'c+b');
+
+		if ($handle === false)
+		{
+			// A site that writes its files through the FTP layer cannot open the file directly
+			if ($this->isFtpLayerEnabled())
+			{
+				$this->appendWithFtpLayer($data);
+
+				return;
+			}
+
+			throw new \RuntimeException('Cannot write to log file.');
+		}
+
+		try
+		{
+			if (!flock($handle, LOCK_EX))
+			{
+				throw new \RuntimeException('Cannot write to log file.');
+			}
+
+			$stat = fstat($handle);
+
+			if ($stat === false)
+			{
+				throw new \RuntimeException('Cannot write to log file.');
+			}
+
+			// A new (or emptied) file always starts with the header, written together with the data.
+			if ($stat['size'] === 0)
+			{
+				$data = $this->generateFileHeader() . $data;
+			}
+			elseif (fseek($handle, 0, SEEK_END) !== 0)
+			{
+				throw new \RuntimeException('Cannot write to log file.');
+			}
+
+			$length  = strlen($data);
+			$written = 0;
+
+			while ($written < $length)
+			{
+				$result = fwrite($handle, substr($data, $written));
+
+				if ($result === false || $result === 0)
+				{
+					throw new \RuntimeException('Cannot write to log file.');
+				}
+
+				$written += $result;
+			}
+
+			fflush($handle);
+			flock($handle, LOCK_UN);
+		}
+		finally
+		{
+			fclose($handle);
+		}
+	}
+
+	/**
+	 * Method to check whether the site writes its files through the FTP layer.
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	protected function isFtpLayerEnabled()
+	{
+		$ftp = \JClientHelper::getCredentials('ftp');
+
+		return !empty($ftp['enabled']);
+	}
+
+	/**
+	 * Method to append data to the log file through the filesystem classes, which use the FTP layer when it is
+	 * enabled. The header is written first when the file does not exist or is empty. This is not atomic like
+	 * appendToFile(), it is only used when the file cannot be opened directly.
+	 *
+	 * @param   string  $data  The formatted log lines to append.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @throws  \RuntimeException  If the log file can not be written
+	 */
+	protected function appendWithFtpLayer($data)
+	{
+		clearstatcache(true, $this->path);
+
+		$hasHeader = \JFile::exists($this->path) && @filesize($this->path) > 0;
+
+		if (!$hasHeader && !\JFile::write($this->path, $this->generateFileHeader()))
+		{
+			throw new \RuntimeException('Cannot write to log file.');
+		}
+
+		if ($data !== '' && !\JFile::append($this->path, $data))
+		{
+			throw new \RuntimeException('Cannot write to log file.');
+		}
+	}
+
+	/**
+	 * Method to initialise the log file. Kept for backwards compatibility with classes extending this logger,
+	 * the folder and the file with its header are created as part of appendToFile() now.
 	 *
 	 * @return  void
 	 *
@@ -270,22 +384,7 @@ class FormattedtextLogger extends Logger
 	 */
 	protected function initFile()
 	{
-		// We only need to make sure the file exists
-		if (\JFile::exists($this->path))
-		{
-			return;
-		}
-
-		// Make sure the folder exists in which to create the log file.
-		\JFolder::create(dirname($this->path));
-
-		// Build the log file header.
-		$head = $this->generateFileHeader();
-
-		if (!\JFile::write($this->path, $head))
-		{
-			throw new \RuntimeException('Cannot write to log file.');
-		}
+		$this->appendToFile('');
 	}
 
 	/**

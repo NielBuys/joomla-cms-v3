@@ -30,7 +30,13 @@ class JFeedFactoryTest extends TestCase
 	 */
 	protected function setUp(): void
 	{
-		$this->_instance = new JFeedFactory;
+		// The parser tests read the feed stubs from the disk, which the factory only allows for these tests
+		$this->_instance = new class extends JFeedFactory {
+			protected function isAllowedUri($uri)
+			{
+				return strpos($uri, JPATH_TEST_STUBS . '/feed/') === 0 || parent::isAllowedUri($uri);
+			}
+		};
 	}
 
 	/**
@@ -194,5 +200,63 @@ class JFeedFactoryTest extends TestCase
 		$this->expectException('LogicException');
 
 		TestReflection::invoke($this->_instance, '_fetchFeedParser', 'foobar', new XMLReader);
+	}
+
+	/**
+	 * Test cases for URIs that are not read
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesRefusedUris()
+	{
+		return array(
+			'local path' => array(JPATH_TEST_STUBS . '/feed/test.feed'),
+			'file wrapper' => array('file://' . JPATH_TEST_STUBS . '/feed/test.feed'),
+			'php wrapper' => array('php://filter/resource=' . JPATH_TEST_STUBS . '/feed/test.feed'),
+			'phar wrapper' => array('phar://' . JPATH_TEST_STUBS . '/feed/test.phar/feed'),
+			'ftp' => array('ftp://example.com/feed.xml'),
+			'data' => array('data:text/xml,<rss/>'),
+			'leading space' => array(' http://example.com/feed.xml'),
+			'not a string' => array(array('http://example.com/feed.xml')),
+		);
+	}
+
+	/**
+	 * Tests that JFeedFactory::getFeed() only reads http and https URIs.
+	 *
+	 * @param   mixed  $uri  The URI
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @dataProvider  casesRefusedUris
+	 */
+	public function testGetFeedRefusesOtherSchemes($uri)
+	{
+		$factory = new JFeedFactory;
+
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('The feed URI must use http or https.');
+
+		$factory->getFeed($uri);
+	}
+
+	/**
+	 * Tests that http and https URIs pass the check, also in upper case.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	public function testAllowedSchemes()
+	{
+		$factory = new JFeedFactory;
+
+		foreach (array('http://example.com/feed.xml', 'https://example.com/feed.xml', 'HTTPS://example.com/feed.xml', new JUri('https://example.com/feed')) as $uri)
+		{
+			$this->assertTrue(TestReflection::invoke($factory, 'isAllowedUri', $uri));
+		}
 	}
 }

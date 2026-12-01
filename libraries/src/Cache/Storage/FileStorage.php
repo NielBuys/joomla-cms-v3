@@ -108,6 +108,11 @@ class FileStorage extends CacheStorage
 		$path  = $this->_getFilePath($id, $group);
 		$close = false;
 
+		if ($path === false)
+		{
+			return false;
+		}
+
 		if ($checkTime == false || ($checkTime == true && $this->_checkExpire($id, $group) === true))
 		{
 			if (file_exists($path))
@@ -201,6 +206,11 @@ class FileStorage extends CacheStorage
 		$path  = $this->_getFilePath($id, $group);
 		$close = false;
 
+		if ($path === false)
+		{
+			return false;
+		}
+
 		// Prepend a die string
 		$data = '<?php die("Access Denied"); ?>#x#' . $data;
 
@@ -249,7 +259,7 @@ class FileStorage extends CacheStorage
 	{
 		$path = $this->_getFilePath($id, $group);
 
-		if (!@unlink($path))
+		if ($path === false || !@unlink($path))
 		{
 			return false;
 		}
@@ -275,7 +285,12 @@ class FileStorage extends CacheStorage
 		$return = true;
 		$folder = $group;
 
-		if (trim($folder) == '')
+		if (!$this->isValidGroup($folder))
+		{
+			return false;
+		}
+
+		if (trim((string) $folder) == '')
 		{
 			$mode = 'notgroup';
 		}
@@ -356,7 +371,7 @@ class FileStorage extends CacheStorage
 
 		$looptime  = $locktime * 10;
 		$path      = $this->_getFilePath($id, $group);
-		$_fileopen = @fopen($path, 'c+b');
+		$_fileopen = $path === false ? false : @fopen($path, 'c+b');
 
 		if (!$_fileopen)
 		{
@@ -413,7 +428,7 @@ class FileStorage extends CacheStorage
 	{
 		$path = $this->_getFilePath($id, $group);
 
-		if (isset($this->_locked_files[$path]))
+		if ($path !== false && isset($this->_locked_files[$path]))
 		{
 			$ret = (bool) @flock($this->_locked_files[$path], LOCK_UN);
 			@fclose($this->_locked_files[$path]);
@@ -443,7 +458,7 @@ class FileStorage extends CacheStorage
 		$path = $this->_getFilePath($id, $group);
 
 		// Check prune period
-		if (file_exists($path))
+		if ($path !== false && file_exists($path))
 		{
 			$time = @filemtime($path);
 
@@ -478,6 +493,12 @@ class FileStorage extends CacheStorage
 	 */
 	protected function _getFilePath($id, $group)
 	{
+		// The group is a folder in the cache folder, never a path to another folder
+		if (!$this->isValidGroup($group))
+		{
+			return false;
+		}
+
 		$name = $this->_getCacheId($id, $group);
 		$dir  = $this->_root . '/' . $group;
 
@@ -520,10 +541,13 @@ class FileStorage extends CacheStorage
 
 		$path = $this->_cleanPath($path);
 
-		// Check to make sure path is inside cache folder, we do not want to delete Joomla root!
-		$pos = strpos($path, $this->_cleanPath($this->_root));
+		// Check to make sure path is inside cache folder, we do not want to delete Joomla root! The cache folder itself
+		// is never deleted either, only folders inside it.
+		$realPath = realpath($path);
+		$realRoot = realpath($this->_root);
 
-		if ($pos === false || $pos > 0)
+		if ($realPath === false || $realRoot === false
+			|| strpos($realPath, rtrim($realRoot, '/\\') . DIRECTORY_SEPARATOR) !== 0)
 		{
 			Log::add(__METHOD__ . ' ' . \JText::sprintf('JLIB_FILESYSTEM_ERROR_PATH_IS_NOT_A_FOLDER', $path), Log::WARNING, 'jerror');
 
@@ -584,6 +608,38 @@ class FileStorage extends CacheStorage
 		Log::add(__METHOD__ . ' ' . \JText::sprintf('JLIB_FILESYSTEM_ERROR_FOLDER_DELETE', $path), Log::WARNING, 'jerror');
 
 		return false;
+	}
+
+	/**
+	 * Check that a cache group is a folder name inside the cache folder.
+	 *
+	 * A group with "..", a leading slash or backslash, or a NUL byte could point outside the cache folder, and the
+	 * group "." (or a group ending in "/." or "\.") names the cache folder itself or the folder of another group.
+	 *
+	 * @param   string  $group  The cache data group
+	 *
+	 * @return  boolean  True if the group is safe to use as a folder name
+	 *
+	 * @since   3.12.2
+	 */
+	protected function isValidGroup($group)
+	{
+		if ($group === null || $group === '')
+		{
+			return true;
+		}
+
+		if (!is_string($group))
+		{
+			return false;
+		}
+
+		if ($group === '.' || substr($group, -2) === '/.' || substr($group, -2) === '\\.')
+		{
+			return false;
+		}
+
+		return strpos($group, '..') === false && strpos($group, "\0") === false && $group[0] !== '/' && $group[0] !== '\\';
 	}
 
 	/**

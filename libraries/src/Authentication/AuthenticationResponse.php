@@ -126,4 +126,14 @@ class AuthenticationResponse
 	 * @since  1.7.0
 	 */
 	public $timezone = '';
+
+	/**
+	 * The error message of a login an authentication plugin refused because a CAPTCHA was required, before any
+	 * password was checked; empty otherwise. When it still equals the error message, no later plugin checked a
+	 * password either, so the failure is not a failed password (see the System - Login Ban plugin).
+	 *
+	 * @var    string
+	 * @since  3.12.2
+	 */
+	public $captcha_required = '';
 }

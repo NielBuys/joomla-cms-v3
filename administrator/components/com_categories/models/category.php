@@ -82,7 +82,7 @@ class CategoriesModelCategory extends JModelAdmin
 	 */
 	protected function canDelete($record)
 	{
-		if (empty($record->id) || $record->published != -2)
+		if (empty($record->id) || $record->published != -2 || !$this->canManageExtension($this->getRecordExtension($record)))
 		{
 			return false;
 		}
@@ -101,22 +101,65 @@ class CategoriesModelCategory extends JModelAdmin
 	 */
 	protected function canEditState($record)
 	{
+		$extension = $this->getRecordExtension($record);
+
+		// The user must manage the component of the category, not only the one of the request
+		if (!$this->canManageExtension($extension))
+		{
+			return false;
+		}
+
 		$user = JFactory::getUser();
 
 		// Check for existing category.
 		if (!empty($record->id))
 		{
-			return $user->authorise('core.edit.state', $record->extension . '.category.' . (int) $record->id);
+			return $user->authorise('core.edit.state', $extension . '.category.' . (int) $record->id);
 		}
 
 		// New category, so check against the parent.
 		if (!empty($record->parent_id))
 		{
-			return $user->authorise('core.edit.state', $record->extension . '.category.' . (int) $record->parent_id);
+			return $user->authorise('core.edit.state', $extension . '.category.' . (int) $record->parent_id);
 		}
 
 		// Default to component settings if neither category nor parent known.
-		return $user->authorise('core.edit.state', $record->extension);
+		return $user->authorise('core.edit.state', $extension);
+	}
+
+	/**
+	 * Method to get the extension of a category record, or of the model state for a record without one.
+	 *
+	 * @param   object  $record  A record object.
+	 *
+	 * @return  string  The extension, e.g. com_content.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function getRecordExtension($record)
+	{
+		if (!empty($record->extension) && is_string($record->extension))
+		{
+			return $record->extension;
+		}
+
+		return (string) $this->getState('category.extension');
+	}
+
+	/**
+	 * Method to check that the current user may manage the component of a category extension.
+	 *
+	 * @param   string  $extension  The extension, e.g. com_content or com_example.section.
+	 *
+	 * @return  boolean  True if the user has core.manage on the component.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function canManageExtension($extension)
+	{
+		list($component) = explode('.', (string) $extension);
+
+		return $component !== '' && JFactory::getUser()->authorise('core.manage', $component);
 	}
 
 	/**
@@ -542,6 +585,17 @@ class CategoriesModelCategory extends JModelAdmin
 				return false;
 			}
 
+			// A category is created in (or moved to) the new parent, which needs the create permission there
+			$parentId    = isset($data['parent_id']) ? (int) $data['parent_id'] : 0;
+			$parentAsset = $parentId === 0 || $parentId === (int) $table->getRootId() ? $extension : $extension . '.category.' . $parentId;
+
+			if (!JFactory::getUser()->authorise('core.create', $parentAsset))
+			{
+				$this->setError(JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+
+				return false;
+			}
+
 			$table->setLocation($data['parent_id'], 'last-child');
 		}
 
@@ -920,6 +974,14 @@ class CategoriesModelCategory extends JModelAdmin
 
 			foreach ($db->setQuery($query)->loadObjectList() as $category)
 			{
+				// Every category must belong to a component the user may manage, before any batch command runs
+				if (!$this->canManageExtension($category->extension))
+				{
+					$this->setError(JText::_('JLIB_APPLICATION_ERROR_BATCH_CANNOT_EDIT'));
+
+					return false;
+				}
+
 				$categoryContexts[(int) $category->id] = $category->extension . '.category.' . (int) $category->id;
 			}
 		}
@@ -1336,6 +1398,14 @@ class CategoriesModelCategory extends JModelAdmin
 		$query = $db->getQuery(true);
 		$extension = JFactory::getApplication()->input->get('extension', '', 'word');
 
+		// A move needs a parent: without one the checks below would be skipped and the rows still stored
+		if ($parentId <= 0)
+		{
+			$this->setError(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'));
+
+			return false;
+		}
+
 		// Check that the parent exists.
 		if ($parentId)
 		{
@@ -1348,12 +1418,10 @@ class CategoriesModelCategory extends JModelAdmin
 
 					return false;
 				}
-				else
-				{
-					// Non-fatal error.
-					$this->setError(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'));
-					$parentId = 0;
-				}
+
+				$this->setError(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'));
+
+				return false;
 			}
 
 			// Check that user has create permission for parent category.

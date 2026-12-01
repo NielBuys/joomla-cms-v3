@@ -438,4 +438,122 @@ class JUserTest extends TestCaseDatabase
 			$this->equalTo(TestReflection::getValue($testUser, 'guest'))
 		);
 	}
+
+	/**
+	 * Test cases for the emergency root user in authorise(): user 99 has no groups, so only the settings make it a
+	 * super user.
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesAuthoriseRootUser()
+	{
+		return array(
+			'int id' => array(99, '', 'test', true),
+			'digits id' => array('99', '', 'test', true),
+			'digits id with spaces' => array(' 99 ', '', 'test', true),
+			'id, numeric username' => array('42', '', '42', false),
+			'decimal is no id' => array('99.0', '', 'test', false),
+			'exponent is no id' => array('9.9e1', '', 'test', false),
+			'a username in root_user matches nothing' => array('test', '', 'test', false),
+			'name matches' => array('', 'test', 'test', true),
+			'numeric name matches' => array('', '1001', '1001', true),
+			'name is case sensitive' => array('', 'Test', 'test', false),
+			'both set, name matches' => array('42', 'test', 'test', true),
+			'both set, neither matches' => array('42', 'other', 'test', false),
+		);
+	}
+
+	/**
+	 * Tests that JUser::authorise() uses root_user as a user ID and root_user_name as an exact username.
+	 *
+	 * @param   mixed    $rootUser      The root_user setting
+	 * @param   mixed    $rootUserName  The root_user_name setting
+	 * @param   string   $username      The username given to user 99
+	 * @param   boolean  $expected      Expected core.admin result
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 *
+	 * @covers  JUser::authorise
+	 * @dataProvider  casesAuthoriseRootUser
+	 */
+	public function testAuthoriseRootUser($rootUser, $rootUserName, $username, $expected)
+	{
+		JFactory::$config = new \Joomla\Registry\Registry(array('root_user' => $rootUser, 'root_user_name' => $rootUserName));
+
+		$user = new JUser(99);
+		$user->username = $username;
+
+		$this->assertSame($expected, $user->authorise('core.admin'));
+	}
+
+	/**
+	 * Test cases for the activation token in save()
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesSaveActivation()
+	{
+		return array(
+			'email change clears the token' => array(0, array('email' => 'changed@example.com'), ''),
+			'password change clears the token' => array(0, array('password' => 'changed-password-hash'), ''),
+			'other changes keep the token' => array(0, array('name' => 'Changed Name'), 'reset-token'),
+			'blocked user keeps the token on email change' => array(1, array('email' => 'changed@example.com'), 'reset-token'),
+			'blocked user keeps the token on password change' => array(1, array('password' => 'changed-password-hash'), 'reset-token'),
+		);
+	}
+
+	/**
+	 * Tests that JUser::save() unsets the activation (password reset) token when the password or email changes.
+	 *
+	 * @param   integer  $block     The block state of the user
+	 * @param   array    $changes   The properties to change
+	 * @param   string   $expected  The expected stored activation
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 *
+	 * @covers  JUser::save
+	 * @dataProvider  casesSaveActivation
+	 */
+	public function testSaveActivation($block, $changes, $expected)
+	{
+		// No user plugins are needed to store the user
+		TestReflection::setValue('JPluginHelper', 'plugins', array());
+
+		// Storing a blocked user deletes its remember me keys
+		self::$driver->setQuery(
+			'CREATE TABLE IF NOT EXISTS ' . self::$driver->quoteName('#__user_keys') . ' (id INTEGER PRIMARY KEY, user_id TEXT)'
+		)->execute();
+
+		try
+		{
+			self::$driver->setQuery(
+				'UPDATE #__users SET activation = ' . self::$driver->quote('reset-token') . ', block = ' . (int) $block . ' WHERE id = 99'
+			)->execute();
+
+			$user = new JUser(99);
+
+			foreach ($changes as $key => $value)
+			{
+				$user->$key = $value;
+			}
+
+			$this->assertTrue($user->save(), $user->getError());
+			$this->assertSame($expected, $user->activation);
+
+			$stored = self::$driver->setQuery('SELECT activation FROM #__users WHERE id = 99')->loadResult();
+			$this->assertSame($expected, $stored);
+		}
+		finally
+		{
+			TestReflection::setValue('JPluginHelper', 'plugins', null);
+		}
+	}
 }

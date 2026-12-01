@@ -927,4 +927,116 @@ abstract class UserHelper
 
 		return true;
 	}
+
+	/**
+	 * Method to get an emergency root user setting (root_user or root_user_name) as a string, without surrounding
+	 * spaces.
+	 *
+	 * @param   mixed  $setting  The setting.
+	 *
+	 * @return  string  The setting, an empty string if it is not set or not a string or an integer.
+	 *
+	 * @since   3.12.2
+	 */
+	public static function normaliseRootUser($setting)
+	{
+		if (is_int($setting))
+		{
+			return (string) $setting;
+		}
+
+		return is_string($setting) ? trim($setting) : '';
+	}
+
+	/**
+	 * Method to get the user ID set in the root_user configuration setting.
+	 *
+	 * The root_user setting is a user ID only: a string of only digits (spaces around it are ignored) or an integer.
+	 * Any other value is no user ID, so look-alikes such as "42.0", "4.2e1" or "+42" match nobody. The emergency
+	 * user can also be set by username, with the root_user_name setting.
+	 *
+	 * @param   mixed  $rootUser  The root_user setting.
+	 *
+	 * @return  integer|null  The user ID, or null if the setting is not a user ID.
+	 *
+	 * @since   3.12.2
+	 */
+	public static function getRootUserId($rootUser)
+	{
+		$rootUser = static::normaliseRootUser($rootUser);
+
+		// Digits only, and not too many for an integer (an overflow would be read as another ID)
+		if ($rootUser !== '' && ctype_digit($rootUser) && (int) $rootUser > 0 && (string) (int) $rootUser === ltrim($rootUser, '0'))
+		{
+			return (int) $rootUser;
+		}
+
+		return null;
+	}
+
+	/**
+	 * Method to check if a user is the emergency root user set in the configuration.
+	 *
+	 * root_user is compared with the user ID (see getRootUserId()), never with the username. root_user_name is an
+	 * exact username (see isRootUserName()); it may be any string, digits included. When both are set, either one
+	 * makes the user the root user.
+	 *
+	 * @param   mixed    $rootUser      The root_user setting.
+	 * @param   mixed    $rootUserName  The root_user_name setting.
+	 * @param   integer  $userId        The ID of the user.
+	 * @param   string   $username      The username of the user.
+	 *
+	 * @return  boolean  True if the user is the root user.
+	 *
+	 * @since   3.12.2
+	 */
+	public static function isRootUser($rootUser, $rootUserName, $userId, $username)
+	{
+		$rootUserId = static::getRootUserId($rootUser);
+
+		if ($rootUserId !== null && (int) $userId === $rootUserId)
+		{
+			return true;
+		}
+
+		return static::isRootUserName($rootUserName, $username);
+	}
+
+	/**
+	 * Method to check if a username is the one set in the root_user_name configuration setting.
+	 *
+	 * The setting is an exact username: it is compared without its surrounding spaces, but with its case, as not
+	 * every database refuses two usernames that differ only in case.
+	 *
+	 * @param   mixed   $rootUserName  The root_user_name setting.
+	 * @param   string  $username      The username.
+	 *
+	 * @return  boolean  True if the username is the root user name.
+	 *
+	 * @since   3.12.2
+	 */
+	public static function isRootUserName($rootUserName, $username)
+	{
+		$rootUserName = static::normaliseRootUser($rootUserName);
+
+		return $rootUserName !== '' && is_string($username) && $username === $rootUserName;
+	}
+
+	/**
+	 * Method to check if a user is the emergency root user of the current configuration (root_user or
+	 * root_user_name), see isRootUser().
+	 *
+	 * @param   integer  $userId    The ID of the user.
+	 * @param   string   $username  The username of the user.
+	 *
+	 * @return  boolean  True if the user is the root user.
+	 *
+	 * @since   3.12.2
+	 */
+	public static function isConfiguredRootUser($userId, $username)
+	{
+		$config = \JFactory::getConfig();
+
+		return static::isRootUser($config->get('root_user'), $config->get('root_user_name'), $userId, $username);
+	}
 }

@@ -86,4 +86,92 @@ class JTableUserTest extends TestCaseDatabase
 			'Checks that the user group mapping was stored correctly.'
 		);
 	}
+
+	/**
+	 * Test cases for the protection of the root_user_name username in check().
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesCheckRootUser()
+	{
+		return array(
+			'the holder keeps the username' => array('', 'admin', 42, 'admin', true),
+			'the holder cannot rename' => array('', 'admin', 42, 'renamed', false),
+			'another user cannot take the username' => array('', 'admin', 99, 'admin', false),
+			'nobody may take a free root username' => array('', 'free-name', 99, 'free-name', false),
+			'spaces around the setting are ignored' => array('', ' admin ', 42, 'renamed', false),
+			'other usernames are not affected' => array('', 'admin', 99, 'tester', true),
+			'nobody may take the exact root username' => array('', 'Admin', 99, 'Admin', false),
+			'a similar username is not protected' => array('', 'Admin', 99, 'admin2', true),
+			'root_user is an id, its user may be renamed' => array('42', '', 42, 'renamed', true),
+			'root_user digits protect no username' => array('42', '', 99, '42', true),
+			'root_user text protects no username' => array('admin', '', 42, 'renamed', true),
+		);
+	}
+
+	/**
+	 * Tests the root_user_name username protection in JTableUser::check().
+	 *
+	 * @param   mixed    $rootUser      The root_user setting
+	 * @param   mixed    $rootUserName  The root_user_name setting
+	 * @param   integer  $userId        The user to change
+	 * @param   string   $username      The new username
+	 * @param   boolean  $expected      Expected result of check()
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 *
+	 * @covers  JTableUser::check
+	 * @dataProvider  casesCheckRootUser
+	 */
+	public function testCheckRootUser($rootUser, $rootUserName, $userId, $username, $expected)
+	{
+		$this->saveFactoryState();
+		JFactory::$config = new \Joomla\Registry\Registry(array('root_user' => $rootUser, 'root_user_name' => $rootUserName));
+
+		try
+		{
+			$user = new JTableUser(self::$driver);
+			$this->assertTrue($user->load($userId));
+			$user->username = $username;
+
+			$this->assertSame($expected, $user->check());
+		}
+		finally
+		{
+			$this->restoreFactoryState();
+		}
+	}
+
+	/**
+	 * Tests that an emergency user with a numeric root_user_name keeps it: the username cannot be changed.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	public function testCheckNumericRootUsername()
+	{
+		self::$driver->setQuery("UPDATE #__users SET username = '1001' WHERE id = 99")->execute();
+
+		$this->saveFactoryState();
+		JFactory::$config = new \Joomla\Registry\Registry(array('root_user_name' => '1001'));
+
+		try
+		{
+			$user = new JTableUser(self::$driver);
+			$this->assertTrue($user->load(99));
+			$this->assertTrue($user->check(), 'The numeric username can be kept');
+
+			$user->username = 'renamed';
+			$this->assertFalse($user->check(), 'The numeric username cannot be changed');
+		}
+		finally
+		{
+			$this->restoreFactoryState();
+		}
+	}
 }

@@ -279,8 +279,34 @@ class CacheModelCache extends JModelList
 	{
 		$errors = array();
 
-		foreach ($array as $group)
+		// Only the groups that exist are cleaned, a request cannot name any other folder (or none, which is all)
+		try
 		{
+			$groups = $this->getCache()->getAll();
+		}
+		catch (JCacheExceptionConnecting $exception)
+		{
+			$groups = array();
+		}
+		catch (JCacheExceptionUnsupported $exception)
+		{
+			$groups = array();
+		}
+
+		$existing = array();
+
+		foreach ($groups ?: array() as $key => $item)
+		{
+			$existing[] = (string) (isset($item->group) ? $item->group : $key);
+		}
+
+		foreach ((array) $array as $group)
+		{
+			if (!is_string($group) || $group === '' || !in_array($group, $existing, true))
+			{
+				continue;
+			}
+
 			if (!$this->clean($group))
 			{
 				$errors[] = $group;

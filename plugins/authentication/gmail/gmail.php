@@ -45,9 +45,15 @@ class PlgAuthenticationGMail extends JPlugin
 		// This plugin is deprecated and no longer functional (see class docblock). Warn and log.
 		JLog::add('The Gmail authentication plugin is deprecated and no longer works; it will be removed in a future release.', JLog::WARNING, 'deprecated');
 
+		// Show the warning to administrators only, a visitor of the site is not told which plugins are enabled
 		try
 		{
-			JFactory::getApplication()->enqueueMessage(JText::_('PLG_GMAIL_DEPRECATED'), 'warning');
+			$app = JFactory::getApplication();
+
+			if ($app->isClient('administrator'))
+			{
+				$app->enqueueMessage(JText::_('PLG_GMAIL_DEPRECATED'), 'warning');
+			}
 		}
 		catch (Exception $e)
 		{

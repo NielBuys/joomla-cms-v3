@@ -64,6 +64,14 @@ class FieldsModelGroup extends JModelAdmin
 				continue;
 			}
 
+			// Every group must belong to a component the user may manage, before any batch command runs
+			if (!$this->canManageContext($table->context))
+			{
+				$this->setError(JText::_('JLIB_APPLICATION_ERROR_BATCH_CANNOT_EDIT'));
+
+				return false;
+			}
+
 			list($component) = explode('.', (string) $table->context);
 			$groupContexts[(int) $pk] = $component . '.fieldgroup.' . (int) $pk;
 		}
@@ -82,6 +90,14 @@ class FieldsModelGroup extends JModelAdmin
 	 */
 	public function save($data)
 	{
+		// The user must manage the component of the context the field group is saved in
+		if (!$this->canSaveContext($data))
+		{
+			$this->setError(JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+
+			return false;
+		}
+
 		// Alter the title for save as copy
 		$input = JFactory::getApplication()->input;
 
@@ -154,7 +170,10 @@ class FieldsModelGroup extends JModelAdmin
 			$data['context'] = $context;
 		}
 
-		if (!JFactory::getUser()->authorise('core.edit.state', $context . '.fieldgroup.' . $jinput->get('id')))
+		// The group assets are named after the component, not the whole context
+		list($component) = explode('.', (string) $context);
+
+		if (!JFactory::getUser()->authorise('core.edit.state', $component . '.fieldgroup.' . $jinput->getInt('id')))
 		{
 			// Disable fields for display.
 			$form->setFieldAttribute('ordering', 'disabled', 'true');
@@ -169,6 +188,62 @@ class FieldsModelGroup extends JModelAdmin
 	}
 
 	/**
+	 * Method to check that a field group may be saved: it must keep its stored context and the user must manage the
+	 * component of the context. The context of the request alone is not enough, it can differ from the one the
+	 * administrator entry point checked (for example through a shared session with the site).
+	 *
+	 * @param   array  $data  The form data.
+	 *
+	 * @return  boolean  True if the field group may be saved.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function canSaveContext(array $data)
+	{
+		$context  = isset($data['context']) && is_string($data['context']) ? $data['context'] : '';
+		$recordId = isset($data['id']) ? (int) $data['id'] : 0;
+
+		if ($recordId)
+		{
+			$table = $this->getTable();
+
+			if ($table->load($recordId))
+			{
+				// An existing field group must not be moved into another context
+				if ($context !== '' && $context !== (string) $table->context)
+				{
+					return false;
+				}
+
+				$context = (string) $table->context;
+			}
+		}
+
+		if ($context === '')
+		{
+			$context = (string) $this->getState('filter.context');
+		}
+
+		return $this->canManageContext($context);
+	}
+
+	/**
+	 * Method to check that the current user may manage the component of a context.
+	 *
+	 * @param   string  $context  The context, e.g. com_content.article.
+	 *
+	 * @return  boolean  True if the user has core.manage on the component of the context.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function canManageContext($context)
+	{
+		list($component) = explode('.', (string) $context);
+
+		return $component !== '' && JFactory::getUser()->authorise('core.manage', $component);
+	}
+
+	/**
 	 * Method to test whether a record can be deleted.
 	 *
 	 * @param   object  $record  A record object.
@@ -179,12 +254,14 @@ class FieldsModelGroup extends JModelAdmin
 	 */
 	protected function canDelete($record)
 	{
-		if (empty($record->id) || $record->state != -2)
+		if (empty($record->id) || $record->state != -2 || !$this->canManageContext(isset($record->context) ? $record->context : ''))
 		{
 			return false;
 		}
 
-		return JFactory::getUser()->authorise('core.delete', $record->context . '.fieldgroup.' . (int) $record->id);
+		list($component) = explode('.', (string) $record->context);
+
+		return JFactory::getUser()->authorise('core.delete', $component . '.fieldgroup.' . (int) $record->id);
 	}
 
 	/**
@@ -199,16 +276,24 @@ class FieldsModelGroup extends JModelAdmin
 	 */
 	protected function canEditState($record)
 	{
+		// The user must manage the component of the record, not only the one of the request
+		if (!$this->canManageContext(isset($record->context) ? $record->context : ''))
+		{
+			return false;
+		}
+
 		$user = JFactory::getUser();
+
+		list($component) = explode('.', (string) $record->context);
 
 		// Check for existing fieldgroup.
 		if (!empty($record->id))
 		{
-			return $user->authorise('core.edit.state', $record->context . '.fieldgroup.' . (int) $record->id);
+			return $user->authorise('core.edit.state', $component . '.fieldgroup.' . (int) $record->id);
 		}
 
 		// Default to component settings.
-		return $user->authorise('core.edit.state', $record->context);
+		return $user->authorise('core.edit.state', $component);
 	}
 
 	/**

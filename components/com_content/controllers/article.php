@@ -9,6 +9,8 @@
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\Categories\CategoryChangeTrait;
+use Joomla\Registry\Registry;
 use Joomla\Utilities\ArrayHelper;
 
 /**
@@ -18,6 +20,8 @@ use Joomla\Utilities\ArrayHelper;
  */
 class ContentControllerArticle extends JControllerForm
 {
+	use CategoryChangeTrait;
+
 	/**
 	 * The URL view item variable.
 	 *
@@ -145,6 +149,32 @@ class ContentControllerArticle extends JControllerForm
 		}
 
 		return false;
+	}
+
+	/**
+	 * Method to check if you can save a record.
+	 *
+	 * Moving an existing record to another category, or creating one there, requires the create permission in the
+	 * target category. The category field only offers allowed categories, but the submitted value has to be checked
+	 * as well.
+	 *
+	 * @param   array   $data  An array of input data.
+	 * @param   string  $key   The name of the key for the primary key; default is id.
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	protected function allowSave($data, $key = 'id')
+	{
+		$recordId = isset($data[$key]) ? (int) $data[$key] : 0;
+
+		if (!$this->allowCategoryChange($this->getModel()->getTable(), $recordId, $data))
+		{
+			return false;
+		}
+
+		return parent::allowSave($data, $key);
 	}
 
 	/**
@@ -422,13 +452,32 @@ class ContentControllerArticle extends JControllerForm
 		{
 			$url = $this->input->getString('url', '');
 			$id = $this->input->getInt('id', 0);
-			$viewName = $this->input->getString('view', $this->default_view);
-			$model = $this->getModel($viewName);
+
+			// Votes are stored by the article model, whatever the view of the request
+			$model = $this->getModel('Article', 'ContentModel', array('ignore_request' => false));
 
 			// Don't redirect to an external URL.
 			if (!JUri::isInternal($url))
 			{
 				$url = JRoute::_('index.php');
+			}
+
+			// Only accept votes for articles the current user is allowed to see (published and within the view levels)
+			try
+			{
+				$item = $id ? $model->getItem($id) : null;
+			}
+			catch (Exception $e)
+			{
+				$item = null;
+			}
+
+			if (!is_object($item) || $item instanceof Exception || (int) $item->state !== 1
+				|| !($item->params instanceof Registry) || !$item->params->get('access-view'))
+			{
+				$this->setRedirect($url, JText::_('COM_CONTENT_ARTICLE_VOTE_NOT_ALLOWED'), 'error');
+
+				return;
 			}
 
 			if ($model->storeVote($id, $user_rating))

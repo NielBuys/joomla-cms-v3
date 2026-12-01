@@ -13,10 +13,18 @@ JHtml::_('behavior.tabstate');
 $input = JFactory::getApplication()->input;
 
 // If you have a URL like this: com_categories&view=categories&extension=com_example.example_cat
-$parts = explode('.', $input->get('extension'));
+$extension = $input->get('extension', null);
+
+// Without an extension the controllers and models use com_content, so the check has to use it too
+if ($extension === null)
+{
+	$extension = 'com_content';
+}
+
+$parts     = explode('.', is_string($extension) ? $extension : '');
 $component = $parts[0];
 
-if (!JFactory::getUser()->authorise('core.manage', $component))
+if ($component === '' || !JFactory::getUser()->authorise('core.manage', $component))
 {
 	throw new JAccessExceptionNotallowed(JText::_('JERROR_ALERTNOAUTHOR'), 403);
 }

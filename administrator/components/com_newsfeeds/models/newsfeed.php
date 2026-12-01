@@ -61,7 +61,7 @@ class NewsfeedsModelNewsfeed extends JModelAdmin
 
 		if (!empty($record->catid))
 		{
-			return JFactory::getUser()->authorise('core.delete', 'com_newsfeed.category.' . (int) $record->catid);
+			return JFactory::getUser()->authorise('core.delete', 'com_newsfeeds.category.' . (int) $record->catid);
 		}
 
 		return parent::canDelete($record);

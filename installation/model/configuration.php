@@ -101,6 +101,10 @@ class InstallationModelConfiguration extends JModelBase
 		// Server settings.
 		$registry->set('live_site', '');
 		$registry->set('secret', JUserHelper::genRandomPassword(16));
+
+		// The emergency root user settings, a user ID and an exact username, stay empty
+		$registry->set('root_user', '');
+		$registry->set('root_user_name', '');
 		$registry->set('gzip', 0);
 		$registry->set('error_reporting', 'default');
 		$registry->set('helpurl', $options->helpurl);

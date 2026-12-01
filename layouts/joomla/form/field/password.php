@@ -94,7 +94,9 @@ if ($lock)
 	);
 
 	$disabled = true;
-	$hint = str_repeat('*', strlen($value));
+
+	// A fixed length placeholder, the length of the stored password is not shown
+	$hint = strlen((string) $value) ? str_repeat('*', 10) : '';
 	$value = '';
 }
 

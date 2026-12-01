@@ -12,6 +12,7 @@ defined('JPATH_PLATFORM') or die;
 
 use Joomla\Utilities\ArrayHelper;
 use Joomla\CMS\Table\Asset;
+use Joomla\CMS\User\UserHelper;
 
 /**
  * Class that handles all access authorisation routines.
@@ -1070,10 +1071,9 @@ class Access
 		$authorised = array(1);
 
 		// Check for the recovery mode setting and return early.
-		$user      = \JUser::getInstance($userId);
-		$root_user = \JFactory::getConfig()->get('root_user');
+		$user = \JUser::getInstance($userId);
 
-		if (($user->username && $user->username == $root_user) || (is_numeric($root_user) && $user->id > 0 && $user->id == $root_user))
+		if (UserHelper::isConfiguredRootUser($user->id, $user->username))
 		{
 			// Find the super user levels.
 			foreach (self::$viewLevels as $level => $rule)
