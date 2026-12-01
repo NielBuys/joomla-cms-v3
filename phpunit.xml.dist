@@ -44,6 +44,9 @@
 		<testsuite name="components">
 			<directory>tests/unit/suites/components</directory>
 		</testsuite>
+		<testsuite name="installation">
+			<directory>tests/unit/suites/installation</directory>
+		</testsuite>
 	</testsuites>
 
 	<!-- Coverage reports are written only when asked for, for example with the option coverage-html -->

@@ -132,6 +132,24 @@ final class InstallationApplicationWeb extends JApplicationCms
 	 */
 	public function dispatch()
 	{
+		// On an installed site only the session that wrote the configuration may continue
+		if (!$this->isInstallerAllowed())
+		{
+			$language = JFactory::getLanguage();
+
+			// A language without the message shows the English one
+			if (!$language->hasKey('INSTL_ALREADY_INSTALLED_FORBIDDEN'))
+			{
+				$language->load('joomla', JPATH_INSTALLATION, 'en-GB', true);
+			}
+
+			// No document is loaded, so the response is just this message
+			$this->setHeader('status', 403, true);
+			$this->setBody(JText::_('INSTL_ALREADY_INSTALLED_FORBIDDEN'));
+
+			return;
+		}
+
 		try
 		{
 			// Load the document to the API.
@@ -182,6 +200,43 @@ final class InstallationApplicationWeb extends JApplicationCms
 			echo $e->getMessage();
 			$this->close($e->getCode());
 		}
+	}
+
+	/**
+	 * Checks whether the installer may be used in the current installation state.
+	 *
+	 * Once a configuration exists, the installer must not be usable any more, except by the session
+	 * that wrote the configuration. That session may continue, to finish an installation and to run
+	 * the follow-up steps (installing languages, removing the installation folder). Development
+	 * builds are exempt so that the installation can be repeated.
+	 *
+	 * @param   string  $configuration  The configuration file, by default the one of the site.
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	protected function isInstallerAllowed($configuration = null)
+	{
+		if ($configuration === null)
+		{
+			$configuration = JPATH_CONFIGURATION . '/configuration.php';
+		}
+
+		// Not installed yet, nothing to protect
+		if (!is_file($configuration) || filesize($configuration) <= 10)
+		{
+			return true;
+		}
+
+		// Development builds allow repeating the installation
+		if ((new JVersion)->isInDevelopmentState())
+		{
+			return true;
+		}
+
+		// Only the session that wrote the configuration may continue
+		return (bool) $this->getSession()->get('setup.started', false);
 	}
 
 	/**
