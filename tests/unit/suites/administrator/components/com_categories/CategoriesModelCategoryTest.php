@@ -179,4 +179,70 @@ class CategoriesModelCategoryTest extends TestCaseDatabase
 		$this->assertSame(JText::_('JGLOBAL_BATCH_MOVE_PARENT_NOT_FOUND'), $model->getError());
 		$this->assertSame($before, self::$driver->setQuery('SELECT parent_id, lft, rgt FROM #__categories WHERE id = 19')->loadAssoc());
 	}
+
+	/**
+	 * Test cases for the parent in save(): the user may create in category 26 and at the root of com_content only.
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesSaveParent()
+	{
+		return array(
+			'existing, same parent' => array(array('id' => 19, 'parent_id' => '14'), false),
+			'existing, to a parent with create' => array(array('id' => 19, 'parent_id' => '26'), false),
+			'existing, to a parent without create' => array(array('id' => 19, 'parent_id' => '9'), true),
+			'existing, to the root with create on the component' => array(array('id' => 19, 'parent_id' => '1'), false),
+			'new, under a parent with create' => array(array('id' => 0, 'parent_id' => '26'), false),
+			'new, under a parent without create' => array(array('id' => 0, 'parent_id' => '14'), true),
+		);
+	}
+
+	/**
+	 * Tests the create permission on the new parent in CategoriesModelCategory::save().
+	 *
+	 * @param   array    $data     The data to save
+	 * @param   boolean  $refused  Whether the save is refused
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @dataProvider  casesSaveParent
+	 */
+	public function testSaveParentNeedsCreate($data, $refused)
+	{
+		$model = $this->getModel(
+			array('core.manage|com_content', 'core.create|com_content', 'core.create|com_content.category.26', 'core.edit|*', 'core.edit.state|*')
+		);
+
+		$data += array('extension' => 'com_content', 'title' => 'Category', 'alias' => '', 'published' => 1, 'language' => '*', 'access' => 1);
+
+		// Stop an allowed save before it is stored, the fixture tree is not complete enough to store categories
+		$dispatcher = new JEventDispatcher;
+		$dispatcher->register(
+			'onContentBeforeSave',
+			function ()
+			{
+				return false;
+			}
+		);
+		TestReflection::setValue('JEventDispatcher', 'instance', $dispatcher);
+
+		try
+		{
+			$result = $model->save($data);
+		}
+		catch (Exception $e)
+		{
+			// Failing later is not a permission refusal
+			$result = null;
+		}
+		finally
+		{
+			TestReflection::setValue('JEventDispatcher', 'instance', null);
+		}
+
+		$this->assertSame($refused, $result === false && $model->getError() === JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+	}
 }

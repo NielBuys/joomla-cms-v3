@@ -585,6 +585,17 @@ class CategoriesModelCategory extends JModelAdmin
 				return false;
 			}
 
+			// A category is created in (or moved to) the new parent, which needs the create permission there
+			$parentId    = isset($data['parent_id']) ? (int) $data['parent_id'] : 0;
+			$parentAsset = $parentId === 0 || $parentId === (int) $table->getRootId() ? $extension : $extension . '.category.' . $parentId;
+
+			if (!JFactory::getUser()->authorise('core.create', $parentAsset))
+			{
+				$this->setError(JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+
+				return false;
+			}
+
 			$table->setLocation($data['parent_id'], 'last-child');
 		}
 
