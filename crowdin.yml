@@ -363,6 +363,12 @@ files:
   - source: /administrator/language/en-GB/en-GB.plg_authentication_ldap.sys.ini
     translation: /administrator/language/%locale%/%locale%.plg_authentication_ldap.sys.ini
     update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_authentication_logincaptcha.ini
+    translation: /administrator/language/%locale%/%locale%.plg_authentication_logincaptcha.ini
+    update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_authentication_logincaptcha.sys.ini
+    translation: /administrator/language/%locale%/%locale%.plg_authentication_logincaptcha.sys.ini
+    update_option: update_as_unapproved
   - source: /administrator/language/en-GB/en-GB.plg_captcha_recaptcha.ini
     translation: /administrator/language/%locale%/%locale%.plg_captcha_recaptcha.ini
     update_option: update_as_unapproved

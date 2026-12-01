@@ -140,6 +140,7 @@ class ExtensionHelper
 		array('plugin', 'gmail', 'authentication', 0),
 		array('plugin', 'joomla', 'authentication', 0),
 		array('plugin', 'ldap', 'authentication', 0),
+		array('plugin', 'logincaptcha', 'authentication', 0),
 
 		// Core plugin extensions - captcha
 		array('plugin', 'recaptcha', 'captcha', 0),
