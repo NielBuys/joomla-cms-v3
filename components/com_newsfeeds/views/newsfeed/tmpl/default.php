@@ -31,6 +31,17 @@ defined('_JEXEC') or die;
 		<?php $direction = ' redirect-rtl'; ?>
 	<?php endif; ?>
 	<?php $images = json_decode($this->item->images); ?>
+	<?php // The feed description and item texts keep simple formatting, links and images; other markup is removed. ?>
+	<?php $feedFilter = JFilterInput::getInstance(
+		array(
+			'a', 'abbr', 'b', 'blockquote', 'br', 'cite', 'code', 'dd', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure',
+			'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'li', 'ol', 'p', 'pre', 'q', 's', 'small', 'span',
+			'strike', 'strong', 'sub', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'u', 'ul',
+		),
+		array('alt', 'colspan', 'height', 'href', 'rowspan', 'src', 'title', 'width'),
+		0,
+		0
+	); ?>
 	<div class="newsfeed<?php echo $this->pageclass_sfx; ?><?php echo $direction; ?>">
 		<?php if ($this->params->get('display_num')) : ?>
 			<h1 class="<?php echo $direction; ?>">
@@ -75,13 +86,13 @@ defined('_JEXEC') or die;
 		<!-- Show Feed's Description -->
 		<?php if ($this->params->get('show_feed_description')) : ?>
 			<div class="feed-description">
-				<?php echo str_replace('&apos;', "'", $this->rssDoc->description); ?>
+				<?php echo $feedFilter->clean(str_replace('&apos;', "'", (string) $this->rssDoc->description), 'html'); ?>
 			</div>
 		<?php endif; ?>
 		<!-- Show Image -->
 		<?php if ($this->rssDoc->image && $this->params->get('show_feed_image')) : ?>
 			<div>
-				<img src="<?php echo $this->rssDoc->image->uri; ?>" alt="<?php echo $this->rssDoc->image->title; ?>" />
+				<img src="<?php echo htmlspecialchars((string) $this->rssDoc->image->uri, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string) $this->rssDoc->image->title, ENT_QUOTES, 'UTF-8'); ?>" />
 			</div>
 		<?php endif; ?>
 		<!-- Show items -->
@@ -98,11 +109,11 @@ defined('_JEXEC') or die;
 						<?php if (!empty($uri)) : ?>
 							<h3 class="feed-link">
 								<a href="<?php echo htmlspecialchars($uri); ?>" target="_blank">
-									<?php echo trim($this->rssDoc[$i]->title); ?>
+									<?php echo htmlspecialchars(str_replace('&apos;', "'", trim($this->rssDoc[$i]->title)), ENT_QUOTES, 'UTF-8', false); ?>
 								</a>
 							</h3>
 						<?php else : ?>
-							<h3 class="feed-link"><?php echo trim($this->rssDoc[$i]->title); ?></h3>
+							<h3 class="feed-link"><?php echo htmlspecialchars(str_replace('&apos;', "'", trim($this->rssDoc[$i]->title)), ENT_QUOTES, 'UTF-8', false); ?></h3>
 						<?php endif; ?>
 						<?php if ($this->params->get('show_item_description') && $text !== '') : ?>
 							<div class="feed-item-description">
@@ -110,7 +121,7 @@ defined('_JEXEC') or die;
 									<?php $text = JFilterOutput::stripImages($text); ?>
 								<?php endif; ?>
 								<?php $text = JHtml::_('string.truncate', $text, $this->params->get('feed_character_count')); ?>
-								<?php echo str_replace('&apos;', "'", $text); ?>
+								<?php echo $feedFilter->clean(str_replace('&apos;', "'", $text), 'html'); ?>
 							</div>
 						<?php endif; ?>
 					</li>
