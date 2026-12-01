@@ -21,7 +21,7 @@ $cparams = JComponentHelper::getParams('com_media');
 	<?php if ($this->contact->name && $this->params->get('show_name')) : ?>
 		<div class="page-header">
 			<h2>
-				<span class="contact-name"><?php echo $this->contact->name; ?></span>
+				<span class="contact-name"><?php echo $this->escape($this->contact->name); ?></span>
 			</h2>
 		</div>
 	<?php endif;  ?>

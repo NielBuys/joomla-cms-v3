@@ -108,7 +108,7 @@ $listDirn  = $this->escape($this->state->get('list.direction'));
 
 					<td class="item-title">
 						<a href="<?php echo JRoute::_(ContactHelperRoute::getContactRoute($item->slug, $item->catid)); ?>">
-							<?php echo $item->name; ?></a>
+							<?php echo $this->escape($item->name); ?></a>
 					</td>
 
 					<?php if ($this->params->get('show_position_headings')) : ?>
