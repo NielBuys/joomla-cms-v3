@@ -38,7 +38,10 @@ abstract class JHtmlTag
 	 */
 	public static function options($config = array('filter.published' => array(0, 1)))
 	{
-		$hash = md5(serialize($config));
+		// Only tags of the user's view levels are listed, a super user sees all
+		$user   = JFactory::getUser();
+		$levels = $user->authorise('core.admin') ? null : array_values(array_unique(ArrayHelper::toInteger($user->getAuthorisedViewLevels())));
+		$hash   = md5(serialize(array($config, $levels)));
 
 		if (!isset(static::$items[$hash]))
 		{
@@ -48,6 +51,12 @@ abstract class JHtmlTag
 				->select('a.id, a.title, a.level')
 				->from('#__tags AS a')
 				->where('a.parent_id > 0');
+
+			// Filter on the user's view levels
+			if ($levels !== null)
+			{
+				$query->where('a.access IN (' . implode(',', $levels ?: array(0)) . ')');
+			}
 
 			// Filter on the published state
 			if (isset($config['filter.published']))
