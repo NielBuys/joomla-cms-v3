@@ -17,6 +17,15 @@ defined('_JEXEC') or die;
 class MenusModelItems extends JModelList
 {
 	/**
+	 * The menu type and the client are set by populateState() with their own checks, they must not be overridden
+	 * by the filter array of the request.
+	 *
+	 * @var    array
+	 * @since  3.12.2
+	 */
+	protected $filterBlacklist = array('menutype', 'client_id');
+
+	/**
 	 * Constructor.
 	 *
 	 * @param   array  $config  An optional associative array of configuration settings.
@@ -143,6 +152,12 @@ class MenusModelItems extends JModelList
 		// Special menu types, if selected explicitly, will be allowed as a filter
 		elseif ($menuType == 'main')
 		{
+			// The administrator main menu is not listed on the site (the modal item selector)
+			if ($app->isClient('site'))
+			{
+				throw new JAccessExceptionNotallowed(JText::_('JERROR_ALERTNOAUTHOR'), 403);
+			}
+
 			// Adjust client_id to match the menutype. This is safe as client_id was not changed in this request.
 			$app->input->set('client_id', 1);
 
