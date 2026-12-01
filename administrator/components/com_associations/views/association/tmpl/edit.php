@@ -37,10 +37,10 @@ $options = array(
 					height="400" width="400"
 					data-action="edit"
 					data-item="<?php echo $this->escape($this->typeName); ?>"
-					data-id="<?php echo $this->referenceId; ?>"
+					data-id="<?php echo (int) $this->referenceId; ?>"
 					data-title="<?php echo $this->escape($this->referenceTitle); ?>"
 					data-title-value="<?php echo $this->escape($this->referenceTitleValue); ?>"
-					data-language="<?php echo $this->referenceLanguage; ?>"
+					data-language="<?php echo $this->escape($this->referenceLanguage); ?>"
 					data-editurl="<?php echo JRoute::_($this->editUri); ?>">
 				</iframe>
 			</div>
@@ -55,11 +55,11 @@ $options = array(
 				<iframe id="target-association" name="target-association" title="target-association"
 					src="<?php echo $this->defaultTargetSrc; ?>"
 					height="400" width="400"
-					data-action="<?php echo $this->targetAction; ?>"
+					data-action="<?php echo $this->escape($this->targetAction); ?>"
 					data-item="<?php echo $this->escape($this->typeName); ?>"
-					data-id="<?php echo $this->targetId; ?>"
+					data-id="<?php echo $this->escape($this->targetId); ?>"
 					data-title="<?php echo $this->escape($this->targetTitle); ?>"
-					data-language="<?php echo $this->targetLanguage; ?>"
+					data-language="<?php echo $this->escape($this->targetLanguage); ?>"
 					data-editurl="<?php echo JRoute::_($this->editUri); ?>">
 				</iframe>
 			</div>

@@ -12,6 +12,7 @@ use Joomla\Registry\Registry;
 JLoader::register('AssociationsHelper', JPATH_ADMINISTRATOR . '/components/com_associations/helpers/associations.php');
 require_once JPATH_ADMINISTRATOR . '/components/com_content/helpers/associations.php';
 require_once JPATH_ADMINISTRATOR . '/components/com_associations/models/fields/modalassociation.php';
+require_once JPATH_ADMINISTRATOR . '/components/com_associations/views/association/view.html.php';
 
 /**
  * Tests for the item type checks of the multilingual associations component.
@@ -140,5 +141,82 @@ class AssociationsItemTypeTest extends TestCaseTemplate
 
 		$this->assertStringContainsString('name="forcedItemType" value="com_content.article&quot; onfocus=&quot;alert(1)&quot; autofocus=&quot;"', $output);
 		$this->assertStringNotContainsString('" onfocus=', $output);
+	}
+
+	/**
+	 * Target values and the parts the association view takes from them.
+	 *
+	 * @return  array
+	 */
+	public function targetProvider()
+	{
+		return array(
+			'edit'                => array('fr-FR:12:edit', array('fr-FR', '12', 'edit')),
+			'add'                 => array('de-DE:0:add', array('de-DE', '0', 'add')),
+			'three letter code'   => array('ast-ES:3:edit', array('ast-ES', '3', 'edit')),
+			'quote in language'   => array('fr-FR" onload="alert(1):0:edit', array('', '0', 'edit')),
+			'quote in id'         => array('fr-FR:1" onload="alert(1):edit', array('fr-FR', '1', 'edit')),
+			'quote in action'     => array('fr-FR:1:edit" onload="alert(1)', array('fr-FR', '1', 'editonloadalert1')),
+			'missing parts'       => array('fr-FR', array('fr-FR', '0', '')),
+		);
+	}
+
+	/**
+	 * The target is split into a language tag, an id and a command.
+	 *
+	 * @param   string  $target    The target value.
+	 * @param   array   $expected  The language, id and action.
+	 *
+	 * @return  void
+	 *
+	 * @dataProvider  targetProvider
+	 */
+	public function testParseTarget($target, $expected)
+	{
+		$this->assertSame($expected, TestReflection::invoke('AssociationsViewAssociation', 'parseTarget', $target));
+	}
+
+	/**
+	 * The edit template escapes the reference and target values it puts into the iframe attributes.
+	 *
+	 * @return  void
+	 */
+	public function testEditTemplateEscapesTheTargetAndReference()
+	{
+		$form = new class
+		{
+			public function getInput($name)
+			{
+				return '';
+			}
+		};
+
+		$view = $this->getView(
+			array(
+				'app'                 => JFactory::$application,
+				'form'                => $form,
+				'itemtype'            => 'com_content.article',
+				'typeName'            => 'article',
+				'referenceId'         => '5" onload="alert(1)',
+				'referenceTitle'      => 'title',
+				'referenceTitleValue' => 'An article',
+				'referenceLanguage'   => 'en-GB" onload="alert(2)',
+				'editUri'             => 'index.php?option=com_content&view=article&layout=edit&tmpl=component',
+				'defaultTargetSrc'    => '',
+				'targetAction'        => 'edit" onload="alert(3)',
+				'targetId'            => '0" onload="alert(4)',
+				'targetTitle'         => 'title',
+				'targetLanguage'      => 'fr-FR" onload="alert(5)',
+			)
+		);
+
+		$output = $this->renderTemplate(JPATH_ADMINISTRATOR . '/components/com_associations/views/association/tmpl/edit.php', $view);
+
+		$this->assertStringNotContainsString('" onload=', $output);
+		$this->assertStringContainsString('data-id="5"', $output);
+		$this->assertStringContainsString('data-language="en-GB&quot; onload=&quot;alert(2)"', $output);
+		$this->assertStringContainsString('data-action="edit&quot; onload=&quot;alert(3)"', $output);
+		$this->assertStringContainsString('data-id="0&quot; onload=&quot;alert(4)"', $output);
+		$this->assertStringContainsString('data-language="fr-FR&quot; onload=&quot;alert(5)"', $output);
 	}
 }
