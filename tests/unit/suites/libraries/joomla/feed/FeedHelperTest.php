@@ -22,12 +22,18 @@ class FeedHelperTest extends TestCase
 	public function unsafeTextProvider()
 	{
 		return array(
-			'script'            => array('<p>A<script>alert(1)</script></p>', '<p>Aalert(1)</p>'),
+			'script'            => array('<p>A<script>alert(1)</script></p>', '<p>A</p>'),
+			'script attributes' => array('<p>A<script type="text/javascript">alert(1)</script >B</p>', '<p>AB</p>'),
+			'style'             => array('<style>p { display: none }</style><p>A</p>', '<p>A</p>'),
+			'nested script'     => array('<scr<script>x</script>ipt>alert(1)</script>A', 'A'),
+			'unclosed script'   => array('A<script>alert(1)', 'Aalert(1)'),
+			'srcset'            => array('<img src="https://www.example.com/a.png" srcset="https://www.example.com/b.png 2x" />', '<img src="https://www.example.com/a.png" />'),
+			'video'             => array('<video src="https://www.example.com/a.mp4"></video>A', 'A'),
 			'event attribute'   => array('<p onclick="alert(1)">A</p>', '<p>A</p>'),
 			'image event'       => array('<img src="https://www.example.com/a.png" onerror="alert(1)" />', '<img src="https://www.example.com/a.png" />'),
 			'script link'       => array('<a href="javascript:alert(1)">A</a>', '<a>A</a>'),
 			'iframe'            => array('<iframe src="https://www.example.com/"></iframe>B', 'B'),
-			'style'             => array('<span style="background:url(x)">A</span>', '<span>A</span>'),
+			'style attribute'   => array('<span style="background:url(x)">A</span>', '<span>A</span>'),
 			'form'              => array('<form action="https://www.example.com/"><input name="a" /></form>A', 'A'),
 			'svg'               => array('<svg onload="alert(1)"></svg>A', 'A'),
 		);
@@ -58,7 +64,8 @@ class FeedHelperTest extends TestCase
 		$text = '<h3>News</h3><p>Our <strong>new</strong> <em>parks</em> &amp; <a href="https://www.example.com/parks" title="Parks">gardens</a><br />'
 			. '<img src="https://www.example.com/park.jpg" alt="A park" width="200" height="100" /></p>'
 			. '<ul><li>One</li></ul><blockquote>Quote</blockquote>'
-			. '<table><tr><td colspan="2">Cell</td></tr></table>';
+			. '<table><tr><td colspan="2">Cell</td></tr></table>'
+			. '<p class="intro" dir="rtl" lang="ar">Text</p><a href="https://www.example.com/" rel="nofollow" target="_blank">Link</a>';
 
 		$this->assertSame($text, FeedHelper::cleanText($text));
 	}

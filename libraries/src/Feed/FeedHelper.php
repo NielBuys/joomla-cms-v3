@@ -37,13 +37,15 @@ abstract class FeedHelper
 	 * @var    string[]
 	 * @since  3.12.2
 	 */
-	protected static $allowedAttributes = array('alt', 'colspan', 'height', 'href', 'rowspan', 'src', 'title', 'width');
+	protected static $allowedAttributes = array(
+		'alt', 'class', 'colspan', 'dir', 'height', 'href', 'lang', 'rel', 'rowspan', 'src', 'target', 'title', 'width',
+	);
 
 	/**
 	 * Removes from a feed description or item text all markup but the allowed tags and attributes.
 	 *
-	 * The feed parser has already removed scripts and other known unsafe markup; this keeps only what a feed text needs.
-	 * Call it last, after stripping images and truncating the text.
+	 * Script and style elements are removed with their content, so their code does not show as text. Of the rest only
+	 * what a feed text needs is kept. Call it last, after stripping images and truncating the text.
 	 *
 	 * @param   string  $text  The text, as HTML.
 	 *
@@ -53,6 +55,22 @@ abstract class FeedHelper
 	 */
 	public static function cleanText($text)
 	{
-		return InputFilter::getInstance(static::$allowedTags, static::$allowedAttributes, 0, 0)->clean((string) $text, 'html');
+		$text = (string) $text;
+
+		// Repeat, for an element that is put together by removing another one inside it.
+		do
+		{
+			$previous = $text;
+			$text     = preg_replace('#<(script|style)\b[^>]*>.*?</\1\s*>#is', '', $text);
+		}
+		while ($text !== null && $text !== $previous);
+
+		// On a regular expression error, keep nothing rather than the unfiltered text.
+		if ($text === null)
+		{
+			return '';
+		}
+
+		return InputFilter::getInstance(static::$allowedTags, static::$allowedAttributes, 0, 0)->clean($text, 'html');
 	}
 }
