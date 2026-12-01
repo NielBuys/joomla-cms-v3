@@ -9,6 +9,8 @@
 
 defined('_JEXEC') or die;
 
+use Joomla\Utilities\ArrayHelper;
+
 /**
  * Helper for mod_tags_popular
  *
@@ -29,12 +31,19 @@ abstract class ModTagsPopularHelper
 	{
 		$db          = JFactory::getDbo();
 		$user        = JFactory::getUser();
-		$groups      = implode(',', $user->getAuthorisedViewLevels());
+		$groups      = implode(',', ArrayHelper::toInteger($user->getAuthorisedViewLevels()));
 		$timeframe   = $params->get('timeframe', 'alltime');
 		$maximum     = $params->get('maximum', 5);
 		$order_value = $params->get('order_value', 'title');
 		$nowDate     = JFactory::getDate()->toSql();
 		$nullDate    = $db->quote($db->getNullDate());
+
+		// Only items in published categories the user may view, as a subquery to keep the grouped columns unambiguous
+		$categories = $db->getQuery(true)
+			->select($db->quoteName('cat.id'))
+			->from($db->quoteName('#__categories', 'cat'))
+			->where($db->quoteName('cat.published') . ' = 1')
+			->where($db->quoteName('cat.access') . ' IN (' . $groups . ')');
 
 		$query = $db->getQuery(true)
 			->select(
@@ -90,7 +99,8 @@ abstract class ModTagsPopularHelper
 			->where('(' . $db->quoteName('c.core_publish_up') . ' = ' . $nullDate
 				. ' OR ' . $db->quoteName('c.core_publish_up') . ' <= ' . $db->quote($nowDate) . ')')
 			->where('(' . $db->quoteName('c.core_publish_down') . ' = ' . $nullDate
-				. ' OR  ' . $db->quoteName('c.core_publish_down') . ' >= ' . $db->quote($nowDate) . ')');
+				. ' OR  ' . $db->quoteName('c.core_publish_down') . ' >= ' . $db->quote($nowDate) . ')')
+			->where('(' . $db->quoteName('c.core_catid') . ' = 0 OR ' . $db->quoteName('c.core_catid') . ' IN (' . $categories . '))');
 
 		// Set query depending on order_value param
 		if ($order_value === 'rand()')

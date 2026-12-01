@@ -10,6 +10,7 @@
 defined('_JEXEC') or die;
 
 use Joomla\Registry\Registry;
+use Joomla\Utilities\ArrayHelper;
 
 JLoader::register('TagsHelperRoute', JPATH_BASE . '/components/com_tags/helpers/route.php');
 
@@ -42,7 +43,7 @@ abstract class ModTagssimilarHelper
 
 		$db         = JFactory::getDbo();
 		$user       = JFactory::getUser();
-		$groups     = implode(',', $user->getAuthorisedViewLevels());
+		$groups     = implode(',', ArrayHelper::toInteger($user->getAuthorisedViewLevels()));
 		$matchtype  = $params->get('matchtype', 'all');
 		$maximum    = $params->get('maximum', 5);
 		$ordering   = $params->get('ordering', 'count');
@@ -81,11 +82,15 @@ abstract class ModTagssimilarHelper
 
 		$query->join('INNER', $db->quoteName('#__tags', 't') . ' ON m.tag_id = t.id')
 			->join('INNER', $db->quoteName('#__ucm_content', 'cc') . ' ON m.core_content_id = cc.core_content_id')
-			->join('INNER', $db->quoteName('#__content_types', 'ct') . ' ON m.type_alias = ct.type_alias');
+			->join('INNER', $db->quoteName('#__content_types', 'ct') . ' ON m.type_alias = ct.type_alias')
+			->join('LEFT', $db->quoteName('#__categories', 'tc') . ' ON tc.id = cc.core_catid');
 
 		$query->where($db->quoteName('m.tag_id') . ' IN (' . $tagsToMatch . ')');
 		$query->where('t.access IN (' . $groups . ')');
 		$query->where('(cc.core_access IN (' . $groups . ') OR cc.core_access = 0)');
+
+		// Only items in published categories the user may view
+		$query->where('(cc.core_catid = 0 OR (tc.published = 1 AND tc.access IN (' . $groups . ')))');
 
 		// Don't show current item
 		$query->where('(' . $db->quoteName('m.content_item_id') . ' <> ' . $id
