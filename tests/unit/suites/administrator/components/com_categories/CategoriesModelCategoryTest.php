@@ -1,0 +1,136 @@
+<?php
+/**
+ * @package     Joomla.UnitTest
+ * @subpackage  com_categories
+ *
+ * @copyright   (C) 2026 Open Source Matters, Inc. <https://www.joomla.org>
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+require_once JPATH_ADMINISTRATOR . '/components/com_categories/models/category.php';
+
+/**
+ * Test class for CategoriesModelCategory.
+ *
+ * The fixture has com_content categories (2 Uncategorised, 19 Joomla!) and com_contact categories (11 Uncategorised).
+ *
+ * @package     Joomla.UnitTest
+ * @subpackage  com_categories
+ * @since       3.12.2
+ */
+class CategoriesModelCategoryTest extends TestCaseDatabase
+{
+	/**
+	 * Sets up the fixture.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	protected function setUp(): void
+	{
+		parent::setUp();
+
+		$this->saveFactoryState();
+
+		JFactory::$application        = $this->getMockCmsApp();
+		JFactory::$application->input = new JInput(array('extension' => 'com_content'));
+		JFactory::$database           = self::$driver;
+		JFactory::$language           = $this->getMockLanguage();
+		JTable::addIncludePath(JPATH_ADMINISTRATOR . '/components/com_categories/tables');
+		TestReflection::setValue('JPluginHelper', 'plugins', array());
+	}
+
+	/**
+	 * Tears down the fixture.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	protected function tearDown(): void
+	{
+		TestReflection::setValue('JPluginHelper', 'plugins', null);
+		$this->restoreFactoryState();
+
+		parent::tearDown();
+	}
+
+	/**
+	 * Gets the data set to be loaded into the database during setup
+	 *
+	 * @return  PHPUnit_Extensions_Database_DataSet_CsvDataSet
+	 *
+	 * @since   3.12.2
+	 */
+	protected function getDataSet()
+	{
+		$dataSet = new PHPUnit_Extensions_Database_DataSet_CsvDataSet(',', "'", '\\');
+
+		$dataSet->addTable('jos_assets', JPATH_TEST_DATABASE . '/jos_assets.csv');
+		$dataSet->addTable('jos_categories', JPATH_TEST_DATABASE . '/jos_categories.csv');
+		$dataSet->addTable('jos_content_types', JPATH_TEST_DATABASE . '/jos_content_types.csv');
+		$dataSet->addTable('jos_extensions', JPATH_TEST_DATABASE . '/jos_extensions.csv');
+
+		return $dataSet;
+	}
+
+	/**
+	 * Gets the model, for a user who manages com_content only but has the other permissions everywhere.
+	 *
+	 * @param   array  $allowed  The permissions of the user
+	 *
+	 * @return  CategoriesModelCategory
+	 *
+	 * @since   3.12.2
+	 */
+	protected function getModel(array $allowed = array('core.manage|com_content', 'core.delete|*', 'core.edit.state|*', 'core.edit|*', 'core.create|*'))
+	{
+		(new TestMockAcluser(50, $allowed))->install($this);
+
+		$model = new CategoriesModelCategory(array('ignore_request' => true));
+		$model->setState('category.extension', 'com_content');
+
+		return $model;
+	}
+
+	/**
+	 * Tests that canDelete() and canEditState() require core.manage on the category's own component.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	public function testCanDeleteAndEditStateNeedManage()
+	{
+		$model   = $this->getModel();
+		$content = (object) array('id' => 19, 'published' => -2, 'extension' => 'com_content');
+		$contact = (object) array('id' => 11, 'published' => -2, 'extension' => 'com_contact');
+
+		$this->assertTrue(TestReflection::invoke($model, 'canDelete', $content));
+		$this->assertTrue(TestReflection::invoke($model, 'canEditState', $content));
+		$this->assertFalse(TestReflection::invoke($model, 'canDelete', $contact));
+		$this->assertFalse(TestReflection::invoke($model, 'canEditState', $contact));
+
+		// A record without an extension (the form data of a new category) uses the extension of the model
+		$this->assertTrue(TestReflection::invoke($model, 'canEditState', (object) array('id' => 0, 'parent_id' => 0)));
+	}
+
+	/**
+	 * Tests that batch() refuses categories of a component the user does not manage.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	public function testBatchNeedsManage()
+	{
+		$model = $this->getModel();
+
+		$this->assertFalse($model->batch(array('assetgroup_id' => '3'), array(19, 11), array()));
+		$this->assertSame(JText::_('JLIB_APPLICATION_ERROR_BATCH_CANNOT_EDIT'), $model->getError());
+
+		$access = self::$driver->setQuery('SELECT access FROM #__categories WHERE id IN (11, 19) ORDER BY id')->loadColumn();
+		$this->assertSame(array(1, 1), array_map('intval', $access));
+	}
+}
