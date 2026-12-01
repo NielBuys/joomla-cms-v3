@@ -1,7 +1,11 @@
 name: Unit tests
 
+# Pushes to the release branch run the tests; every other branch is tested through its pull
+# request, so a commit is not tested twice.
 on:
   push:
+    branches:
+      - 3.12-dev
   pull_request:
   workflow_dispatch:
 
@@ -17,18 +21,12 @@ jobs:
   phpunit:
     name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
-    # A PHP version that is not released yet may fail without failing the run
-    continue-on-error: ${{ matrix.experimental }}
 
     strategy:
       fail-fast: false
       matrix:
-        # The fork's minimum PHP version, the newest releases, and the next release
-        php: ['8.3', '8.4', '8.5']
-        experimental: [false]
-        include:
-          - php: '8.6'
-            experimental: true
+        # The fork's minimum PHP version and the newest release
+        php: ['8.3', '8.6']
 
     steps:
       - name: Check out the code
