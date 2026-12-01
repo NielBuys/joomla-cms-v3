@@ -174,7 +174,7 @@ $saveOrder = $listOrder == 'ordering';
 					<?php endif; ?>					
 				</td>
 				<td class="center">
-					<?php echo $item->position; ?>
+					<?php echo $this->escape($item->position); ?>
 				</td>
 				<td class="order">
 					<?php if ($canChange) : ?>

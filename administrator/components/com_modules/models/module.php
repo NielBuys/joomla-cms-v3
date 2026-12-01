@@ -154,7 +154,7 @@ class ModulesModelModule extends JModelAdmin
 				}
 				else
 				{
-					$position = $value;
+					$position = JFilterInput::getInstance()->clean($value, 'string');
 				}
 
 				$table->position = $position;
@@ -265,7 +265,7 @@ class ModulesModelModule extends JModelAdmin
 				}
 				else
 				{
-					$position = $value;
+					$position = JFilterInput::getInstance()->clean($value, 'string');
 				}
 
 				$table->position = $position;
