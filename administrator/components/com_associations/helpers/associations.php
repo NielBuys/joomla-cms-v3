@@ -304,15 +304,10 @@ class AssociationsHelper extends JHelperContent
 			$url     = $allow && $addLink ? $url : '';
 			$text    = strtoupper($language->sef);
 
-			// The popover shows its title and content as HTML, so that HTML is escaped once more for the attributes.
 			$tooltip = htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '<br /><br />' . $additional;
-			$popover = htmlspecialchars($language->title, ENT_QUOTES, 'UTF-8');
 			$classes = 'hasPopover label ' . $labelClass . ' label-' . $language->sef;
 
-			$items[$langCode]['link'] = '<a href="' . $url . '" title="' . htmlspecialchars($popover, ENT_QUOTES, 'UTF-8')
-						. '" class="' . htmlspecialchars($classes, ENT_QUOTES, 'UTF-8')
-						. '" data-content="' . htmlspecialchars($tooltip, ENT_QUOTES, 'UTF-8') . '" data-placement="top">'
-						. htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</a>';
+			$items[$langCode]['link'] = JHtml::_('association.popover', $url, $text, $language->title, $tooltip, $classes);
 		}
 
 		JHtml::_('bootstrap.popover');

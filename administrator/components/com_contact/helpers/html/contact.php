@@ -73,12 +73,10 @@ abstract class JHtmlContact
 					$text = strtoupper($item->lang_sef);
 					$url = JRoute::_('index.php?option=com_contact&task=contact.edit&id=' . (int) $item->id);
 
-					$tooltip = htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8') . '<br />' . JText::sprintf('JCATEGORY_SPRINTF', $item->category_title);
+					$tooltip = htmlspecialchars($item->title, ENT_QUOTES, 'UTF-8') . '<br />' . JText::sprintf('JCATEGORY_SPRINTF', htmlspecialchars((string) $item->category_title, ENT_QUOTES, 'UTF-8'));
 					$classes = 'hasPopover label label-association label-' . $item->lang_sef;
 
-					$item->link = '<a href="' . $url . '" title="' . $item->language_title . '" class="' . $classes
-						. '" data-content="' . $tooltip . '" data-placement="top">'
-						. $text . '</a>';
+					$item->link = JHtml::_('association.popover', $url, $text, $item->language_title, $tooltip, $classes);
 				}
 			}
 
