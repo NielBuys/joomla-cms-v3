@@ -114,4 +114,34 @@ class ContentHistoryTemplatesTest extends TestCaseTemplate
 		$this->assertStringNotContainsString('<b ', $output);
 		$this->assertStringNotContainsString('<i ', $output);
 	}
+
+	/**
+	 * The value columns show the text of the values, and the hidden HTML columns their source, both escaped.
+	 *
+	 * @return  void
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState  disabled
+	 */
+	public function testCompareShowsValuesAsText()
+	{
+		define('JPATH_COMPONENT_ADMINISTRATOR', JPATH_ADMINISTRATOR . '/components/com_contenthistory');
+
+		$version1 = (object) array('save_date' => '2026-01-01 10:00:00', 'version_note' => '', 'data' => $this->data('<p>Tips &amp; Tricks<img src=x onerror=alert(5)></p>'));
+		$version2 = (object) array('save_date' => '2026-01-02 10:00:00', 'version_note' => '', 'data' => $this->data('<p>Tips &amp; Tricks &lt;new&gt;</p>'));
+		$view     = $this->getView(array('items' => array($version2, $version1)));
+
+		$output = $this->renderTemplate(JPATH_ADMINISTRATOR . '/components/com_contenthistory/views/compare/tmpl/compare.php', $view);
+
+		$this->assertStringNotContainsString('<img', $output);
+		$this->assertStringNotContainsString('<p>', $output);
+
+		// The text, as the rendered value showed it before.
+		$this->assertStringContainsString('<td class="original">Tips &amp; Tricks</td>', $output);
+		$this->assertStringContainsString('<td class="changed">Tips &amp; Tricks &lt;new&gt;</td>', $output);
+		$this->assertStringContainsString('<td class="original">Tips &amp; Tricks sub</td>', $output);
+
+		// The source, for the HTML diff.
+		$this->assertStringContainsString('&lt;p&gt;Tips &amp;amp; Tricks&lt;img src=x onerror=alert(5)&gt;&lt;/p&gt;', $output);
+	}
 }

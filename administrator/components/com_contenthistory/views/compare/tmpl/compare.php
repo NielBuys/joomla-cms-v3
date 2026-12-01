@@ -16,6 +16,15 @@ $object2 = $version2->data;
 JHtml::addIncludePath(JPATH_COMPONENT_ADMINISTRATOR . '/helpers/html');
 JHtml::_('textdiff.textdiff', 'diff');
 
+/*
+ * The value columns show the text of a value and the text diff compares them, the hidden HTML columns hold its source
+ * for the HTML diff. Neither renders the value as markup.
+ */
+$valueText = function ($value)
+{
+	return $this->escape(html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+};
+
 JFactory::getDocument()->addScriptDeclaration("
 	(function ($){
 		$(document).ready(function (){
@@ -73,8 +82,8 @@ JFactory::getDocument()->addScriptDeclaration("
 				<td><i>&nbsp;&nbsp;<?php echo $this->escape($subValue->label); ?></i></td>
 				<td class="originalhtml" style="display:none" ><?php echo htmlspecialchars($subValue->value, ENT_COMPAT, 'UTF-8'); ?></td>
 				<td class="changedhtml" style="display:none" ><?php echo htmlspecialchars($newSubValue, ENT_COMPAT, 'UTF-8'); ?></td>
-				<td class="original"><?php echo $subValue->value; ?></td>
-				<td class="changed"><?php echo $newSubValue; ?></td>
+				<td class="original"><?php echo $valueText($subValue->value); ?></td>
+				<td class="changed"><?php echo $valueText($newSubValue); ?></td>
 				<td class="diff" />
 				<td class="diffhtml" />
 				</tr>
@@ -85,8 +94,8 @@ JFactory::getDocument()->addScriptDeclaration("
 		<td class="originalhtml" style="display:none" ><?php echo htmlspecialchars($value->value); ?></td>
 		<?php $object2->$name->value = is_object($object2->$name->value) ? json_encode($object2->$name->value) : $object2->$name->value; ?>
 		<td class="changedhtml" style="display:none" ><?php echo htmlspecialchars($object2->$name->value, ENT_COMPAT, 'UTF-8'); ?></td>
-		<td class="original"><?php echo $value->value; ?></td>
-		<td class="changed"><?php echo $object2->$name->value; ?></td>
+		<td class="original"><?php echo $valueText($value->value); ?></td>
+		<td class="changed"><?php echo $valueText($object2->$name->value); ?></td>
 		<td class="diff" />
 		<td class="diffhtml" />
 	<?php endif; ?>
