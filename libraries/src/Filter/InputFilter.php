@@ -1214,14 +1214,24 @@ class InputFilter extends BaseInputFilter
 		// Convert decimal
 		$source = preg_replace_callback('/&#(\d+);/m', function($m)
 		{
-			return mb_convert_encoding(chr($m[1]), 'UTF-8', 'ISO-8859-1');
+			// The character is the number modulo 256, as chr() gives it; worked out digit by digit so that
+			// large numbers neither overflow nor raise the PHP 8.5 out-of-range notice
+			$byte = 0;
+
+			foreach (str_split($m[1]) as $digit)
+			{
+				$byte = ($byte * 10 + (int) $digit) % 256;
+			}
+
+			return mb_convert_encoding(chr($byte), 'UTF-8', 'ISO-8859-1');
 		}, $source
 		);
 
 		// Convert hex
 		$source = preg_replace_callback('/&#x([a-f0-9]+);/mi', function($m)
 		{
-			return mb_convert_encoding(chr(hexdec($m[1])), 'UTF-8', 'ISO-8859-1');
+			// The last two hex digits are the number modulo 256, as chr() gives it
+			return mb_convert_encoding(chr(hexdec(substr($m[1], -2))), 'UTF-8', 'ISO-8859-1');
 		}, $source
 		);
 
