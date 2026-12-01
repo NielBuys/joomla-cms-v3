@@ -19,10 +19,15 @@ if (!JFactory::getUser()->authorise('core.manage', 'com_associations'))
 JLoader::register('AssociationsHelper', __DIR__ . '/helpers/associations.php');
 
 // Check if user has permission to access the component item type.
-$itemtype = JFactory::getApplication()->input->get('itemtype', '', 'string');
-
-if ($itemtype !== '')
+foreach (array('itemtype', 'forcedItemType') as $itemTypeParam)
 {
+	$itemtype = JFactory::getApplication()->input->get($itemTypeParam, '', 'string');
+
+	if ($itemtype === '')
+	{
+		continue;
+	}
+
 	list($extensionName, $typeName) = array_pad(explode('.', $itemtype, 2), 2, '');
 
 	if (!AssociationsHelper::hasSupport($extensionName))

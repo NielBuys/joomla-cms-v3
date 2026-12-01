@@ -122,4 +122,23 @@ class AssociationsItemTypeTest extends TestCaseTemplate
 
 		$this->assertStringContainsString('&amp;forcedItemType=com_content.article%27%29%3Balert%281%29%3B%2F%2F&amp;', $url);
 	}
+
+	/**
+	 * The forced item type is escaped in the hidden input of the select modal.
+	 *
+	 * @return  void
+	 */
+	public function testModalTemplateEscapesTheForcedItemType()
+	{
+		$this->useStubLayouts();
+		$this->setUser(false);
+		JFactory::$application->loadDocument(JFactory::$document);
+		JFactory::$application->input = new JInput(array('forcedItemType' => 'com_content.article" onfocus="alert(1)" autofocus="'));
+
+		$view   = $this->getView(array('items' => array()));
+		$output = $this->renderTemplate(JPATH_ADMINISTRATOR . '/components/com_associations/views/associations/tmpl/modal.php', $view);
+
+		$this->assertStringContainsString('name="forcedItemType" value="com_content.article&quot; onfocus=&quot;alert(1)&quot; autofocus=&quot;"', $output);
+		$this->assertStringNotContainsString('" onfocus=', $output);
+	}
 }

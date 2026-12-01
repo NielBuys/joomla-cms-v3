@@ -72,6 +72,8 @@ abstract class TestCaseTemplate extends TestCase
 	 */
 	protected function tearDown(): void
 	{
+		JLayoutHelper::$defaultBasePath = '';
+
 		TestReflection::setValue('JRoute', '_router', array());
 
 		$this->restoreFactoryState();
@@ -114,6 +116,71 @@ abstract class TestCaseTemplate extends TestCase
 		}
 
 		return $render($file, $vars);
+	}
+
+	/**
+	 * Makes layouts rendered through JLayoutHelper come from tests/unit/stubs/layouts first.
+	 *
+	 * The stubs replace layouts that need a full view, such as the search tools.
+	 *
+	 * @return  void
+	 */
+	protected function useStubLayouts()
+	{
+		JLayoutHelper::$defaultBasePath = JPATH_TESTS . '/stubs/layouts';
+	}
+
+	/**
+	 * Signs in a user who has, or does not have, every permission, without the database.
+	 *
+	 * @param   boolean  $allowed  What authorise() returns.
+	 *
+	 * @return  JUser
+	 */
+	protected function setUser($allowed)
+	{
+		$user = new class ($allowed) extends JUser
+		{
+			private $allowed;
+
+			public function __construct($allowed)
+			{
+				$this->allowed = $allowed;
+				$this->id      = 42;
+			}
+
+			public function authorise($action, $assetname = null)
+			{
+				return $this->allowed;
+			}
+		};
+
+		JFactory::$session = new class ($user)
+		{
+			private $user;
+
+			public function __construct($user)
+			{
+				$this->user = $user;
+			}
+
+			public function get($name, $default = null)
+			{
+				return $name === 'user' ? $this->user : $default;
+			}
+
+			public function getToken($forceNew = false)
+			{
+				return 'token';
+			}
+
+			public function isNew()
+			{
+				return false;
+			}
+		};
+
+		return $user;
 	}
 
 	/**
