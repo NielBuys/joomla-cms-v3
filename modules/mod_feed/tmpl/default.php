@@ -77,7 +77,7 @@ else
 		if ($params->get('rssdesc', 1))
 		{
 		?>
-			<?php echo $feed->description; ?>
+			<?php echo \Joomla\CMS\Feed\FeedHelper::cleanText($feed->description); ?>
 			<?php
 		}
 		// Feed image
@@ -90,7 +90,7 @@ else
 	<!-- Show items -->
 	<?php if (!empty($feed))
 	{ ?>
-		<ul class="newsfeed<?php echo $params->get('moduleclass_sfx'); ?>">
+		<ul class="newsfeed<?php echo $moduleclass_sfx; ?>">
 		<?php for ($i = 0, $max = min(count($feed), $params->get('rssitems', 3)); $i < $max; $i++) { ?>
 			<?php
 				$uri  = $feed[$i]->uri || !$feed[$i]->isPermaLink ? trim($feed[$i]->uri) : trim($feed[$i]->guid);
@@ -116,7 +116,7 @@ else
 							// Strip the images.
 							$text = JFilterOutput::stripImages($text);
 							$text = JHtml::_('string.truncate', $text, $params->get('word_count', 0));
-							echo str_replace('&apos;', "'", $text);
+							echo \Joomla\CMS\Feed\FeedHelper::cleanText(str_replace('&apos;', "'", $text));
 						?>
 						</div>
 					<?php endif; ?>

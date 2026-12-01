@@ -31,17 +31,6 @@ defined('_JEXEC') or die;
 		<?php $direction = ' redirect-rtl'; ?>
 	<?php endif; ?>
 	<?php $images = json_decode($this->item->images); ?>
-	<?php // The feed description and item texts keep simple formatting, links and images; other markup is removed. ?>
-	<?php $feedFilter = JFilterInput::getInstance(
-		array(
-			'a', 'abbr', 'b', 'blockquote', 'br', 'cite', 'code', 'dd', 'div', 'dl', 'dt', 'em', 'figcaption', 'figure',
-			'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'li', 'ol', 'p', 'pre', 'q', 's', 'small', 'span',
-			'strike', 'strong', 'sub', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'u', 'ul',
-		),
-		array('alt', 'colspan', 'height', 'href', 'rowspan', 'src', 'title', 'width'),
-		0,
-		0
-	); ?>
 	<div class="newsfeed<?php echo $this->pageclass_sfx; ?><?php echo $direction; ?>">
 		<?php if ($this->params->get('display_num')) : ?>
 			<h1 class="<?php echo $direction; ?>">
@@ -86,7 +75,7 @@ defined('_JEXEC') or die;
 		<!-- Show Feed's Description -->
 		<?php if ($this->params->get('show_feed_description')) : ?>
 			<div class="feed-description">
-				<?php echo $feedFilter->clean(str_replace('&apos;', "'", (string) $this->rssDoc->description), 'html'); ?>
+				<?php echo \Joomla\CMS\Feed\FeedHelper::cleanText(str_replace('&apos;', "'", (string) $this->rssDoc->description)); ?>
 			</div>
 		<?php endif; ?>
 		<!-- Show Image -->
@@ -121,7 +110,7 @@ defined('_JEXEC') or die;
 									<?php $text = JFilterOutput::stripImages($text); ?>
 								<?php endif; ?>
 								<?php $text = JHtml::_('string.truncate', $text, $this->params->get('feed_character_count')); ?>
-								<?php echo $feedFilter->clean(str_replace('&apos;', "'", $text), 'html'); ?>
+								<?php echo \Joomla\CMS\Feed\FeedHelper::cleanText(str_replace('&apos;', "'", $text)); ?>
 							</div>
 						<?php endif; ?>
 					</li>
