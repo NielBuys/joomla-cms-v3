@@ -183,7 +183,8 @@ class Language
 	{
 		$this->strings = array();
 
-		if ($lang == null)
+		// The tag is used in file paths, anything that is not a language tag falls back to the default
+		if ($lang == null || !LanguageHelper::isValidTag($lang))
 		{
 			$lang = $this->default;
 		}
