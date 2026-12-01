@@ -20,13 +20,28 @@ class LayoutEscapingTest extends TestCaseTemplate
 	protected $client = 'administrator';
 
 	/**
-	 * Renders the media field layout with the given folder.
+	 * The media field layouts: the core one and the Isis and Protostar overrides.
 	 *
-	 * @param   string  $folder  The folder of the current image.
+	 * @return  array
+	 */
+	public function mediaLayoutProvider()
+	{
+		return array(
+			'core'      => array(JPATH_ROOT . '/layouts'),
+			'isis'      => array(JPATH_ADMINISTRATOR . '/templates/isis/html/layouts'),
+			'protostar' => array(JPATH_SITE . '/templates/protostar/html/layouts'),
+		);
+	}
+
+	/**
+	 * Renders a media field layout with the given folder.
+	 *
+	 * @param   string  $basePath  The layouts folder.
+	 * @param   string  $folder    The folder of the current image.
 	 *
 	 * @return  string
 	 */
-	private function renderMedia($folder)
+	private function renderMedia($basePath, $folder)
 	{
 		$data = array(
 			'id'            => 'jform_image',
@@ -40,23 +55,33 @@ class LayoutEscapingTest extends TestCaseTemplate
 			'link'          => '',
 			'asset'         => 'com_content',
 			'authorField'   => 'created_by',
+			'authorId'      => 0,
 			'folder'        => $folder,
 			'preview'       => 'false',
 			'previewWidth'  => 200,
 			'previewHeight' => 200,
 		);
 
-		return JLayoutHelper::render('joomla.form.field.media', $data, JPATH_ROOT . '/layouts');
+		$layout = new JLayoutFile('joomla.form.field.media', $basePath);
+
+		// Only the given folder, so an override is not replaced by the core layout or the other way round.
+		$layout->setIncludePaths(array($basePath));
+
+		return $layout->render($data);
 	}
 
 	/**
 	 * A quote or ampersand in the folder stays inside the folder parameter of the select link.
 	 *
+	 * @param   string  $basePath  The layouts folder.
+	 *
 	 * @return  void
+	 *
+	 * @dataProvider  mediaLayoutProvider
 	 */
-	public function testMediaFieldEncodesTheFolder()
+	public function testMediaFieldEncodesTheFolder($basePath)
 	{
-		$output = $this->renderMedia('banners/x" onmouseover="alert(1)&author=1');
+		$output = $this->renderMedia($basePath, 'banners/x" onmouseover="alert(1)&author=1');
 
 		$this->assertStringContainsString('&amp;folder=banners/x%22%20onmouseover%3D%22alert%281%29%26author%3D1"', $output);
 		$this->assertStringNotContainsString('" onmouseover=', $output);
@@ -65,11 +90,15 @@ class LayoutEscapingTest extends TestCaseTemplate
 	/**
 	 * A plain folder path keeps its slashes.
 	 *
+	 * @param   string  $basePath  The layouts folder.
+	 *
 	 * @return  void
+	 *
+	 * @dataProvider  mediaLayoutProvider
 	 */
-	public function testMediaFieldKeepsAPlainFolder()
+	public function testMediaFieldKeepsAPlainFolder($basePath)
 	{
-		$this->assertStringContainsString('&amp;folder=sampledata/parks"', $this->renderMedia('sampledata/parks'));
+		$this->assertStringContainsString('&amp;folder=sampledata/parks"', $this->renderMedia($basePath, 'sampledata/parks'));
 	}
 
 	/**
