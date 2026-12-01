@@ -110,6 +110,21 @@ class FieldsModelField extends JModelAdmin
 
 				return false;
 			}
+
+			/*
+			 * Putting a field into another group (or a new field into a group) needs the edit permission on that
+			 * group, as the batch move does, and the group has to be of the same context as the field.
+			 */
+			if (!$field || (int) $field->group_id !== (int) $data['group_id'])
+			{
+				if ($this->getGroupContext($data['group_id']) !== (string) $context
+					|| !JFactory::getUser()->authorise('core.edit', $component . '.fieldgroup.' . (int) $data['group_id']))
+				{
+					$this->setError(JText::_('JLIB_APPLICATION_ERROR_SAVE_NOT_PERMITTED'));
+
+					return false;
+				}
+			}
 		}
 
 		if (!isset($data['label']) && isset($data['params']['label']))
@@ -1107,13 +1122,7 @@ class FieldsModelField extends JModelAdmin
 	 */
 	protected function getGroupComponent($groupId)
 	{
-		$db    = $this->getDbo();
-		$query = $db->getQuery(true)
-			->select($db->quoteName('context'))
-			->from($db->quoteName('#__fields_groups'))
-			->where($db->quoteName('id') . ' = ' . (int) $groupId);
-
-		$context = $db->setQuery($query)->loadResult();
+		$context = $this->getGroupContext($groupId);
 
 		if ($context === null)
 		{
@@ -1123,6 +1132,28 @@ class FieldsModelField extends JModelAdmin
 		list($component) = explode('.', $context);
 
 		return $component;
+	}
+
+	/**
+	 * Returns the context of a field group.
+	 *
+	 * @param   integer  $groupId  The id of the field group.
+	 *
+	 * @return  string|null  The context, or null when the group does not exist.
+	 *
+	 * @since   3.12.2
+	 */
+	protected function getGroupContext($groupId)
+	{
+		$db    = $this->getDbo();
+		$query = $db->getQuery(true)
+			->select($db->quoteName('context'))
+			->from($db->quoteName('#__fields_groups'))
+			->where($db->quoteName('id') . ' = ' . (int) $groupId);
+
+		$context = $db->setQuery($query)->loadResult();
+
+		return $context === null ? null : (string) $context;
 	}
 
 	/**

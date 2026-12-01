@@ -9,6 +9,7 @@
 
 defined('_JEXEC') or die;
 
+use Joomla\CMS\Categories\CategoryChangeTrait;
 use Joomla\Utilities\ArrayHelper;
 
 /**
@@ -18,6 +19,8 @@ use Joomla\Utilities\ArrayHelper;
  */
 class ContentControllerArticle extends JControllerForm
 {
+	use CategoryChangeTrait;
+
 	/**
 	 * The URL view item variable.
 	 *
@@ -145,6 +148,32 @@ class ContentControllerArticle extends JControllerForm
 		}
 
 		return false;
+	}
+
+	/**
+	 * Method to check if you can save a record.
+	 *
+	 * Moving an existing record to another category, or creating one there, requires the create permission in the
+	 * target category. The category field only offers allowed categories, but the submitted value has to be checked
+	 * as well.
+	 *
+	 * @param   array   $data  An array of input data.
+	 * @param   string  $key   The name of the key for the primary key; default is id.
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	protected function allowSave($data, $key = 'id')
+	{
+		$recordId = isset($data[$key]) ? (int) $data[$key] : 0;
+
+		if (!$this->allowCategoryChange($this->getModel()->getTable(), $recordId, $data))
+		{
+			return false;
+		}
+
+		return parent::allowSave($data, $key);
 	}
 
 	/**
