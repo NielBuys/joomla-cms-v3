@@ -42,7 +42,7 @@ defined('_JEXEC') or die;
 				<span class="label label-warning"><?php echo JText::_('JUNPUBLISHED'); ?></span>
 			<?php endif; ?>
 			<a href="<?php echo $this->item->link; ?>" target="_blank">
-				<?php echo str_replace('&apos;', "'", $this->item->name); ?>
+				<?php echo $this->escape(str_replace('&apos;', "'", $this->item->name)); ?>
 			</a>
 		</h2>
 		<?php if ($this->params->get('show_tags', 1)) : ?>
