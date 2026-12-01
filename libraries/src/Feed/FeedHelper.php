@@ -34,18 +34,19 @@ abstract class FeedHelper
 	/**
 	 * The attributes a feed text keeps.
 	 *
+	 * Not class, which scripts on the page act on (modal links, overlays), nor rel and target.
+	 *
 	 * @var    string[]
 	 * @since  3.12.2
 	 */
-	protected static $allowedAttributes = array(
-		'alt', 'class', 'colspan', 'dir', 'height', 'href', 'lang', 'rel', 'rowspan', 'src', 'target', 'title', 'width',
-	);
+	protected static $allowedAttributes = array('alt', 'colspan', 'dir', 'height', 'href', 'lang', 'rowspan', 'src', 'title', 'width');
 
 	/**
 	 * Removes from a feed description or item text all markup but the allowed tags and attributes.
 	 *
-	 * Script and style elements are removed with their content, so their code does not show as text. Of the rest only
-	 * what a feed text needs is kept. Call it last, after stripping images and truncating the text.
+	 * Script and style elements are removed with their content, so their code does not show as text; an element that is
+	 * not closed is removed to the end of the text. Of the rest only what a feed text needs is kept. Call it last, after
+	 * stripping images and truncating the text.
 	 *
 	 * @param   string  $text  The text, as HTML.
 	 *
@@ -57,13 +58,21 @@ abstract class FeedHelper
 	{
 		$text = (string) $text;
 
-		// Repeat, for an element that is put together by removing another one inside it.
-		do
+		/*
+		 * Each pass takes linear time: the start tag can't run past the next <, and the content ends at the first end tag
+		 * or at the end of the text. A few passes catch an element that is put together by removing another one inside
+		 * it; the filter below removes the tags of anything left.
+		 */
+		for ($pass = 0; $pass < 3 && $text !== null; $pass++)
 		{
 			$previous = $text;
-			$text     = preg_replace('#<(script|style)\b[^>]*>.*?</\1\s*>#is', '', $text);
+			$text     = preg_replace('#<(script|style)\b[^<>]*>.*?(?:</\1\s*>|\z)#is', '', $text);
+
+			if ($text === $previous)
+			{
+				break;
+			}
 		}
-		while ($text !== null && $text !== $previous);
 
 		// On a regular expression error, keep nothing rather than the unfiltered text.
 		if ($text === null)
