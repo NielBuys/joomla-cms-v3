@@ -252,7 +252,7 @@ class AssociationsHelper extends JHelperContent
 					$db->setQuery($query);
 					$category_title = $db->loadResult();
 
-					$additional = '<strong>' . JText::sprintf('JCATEGORY_SPRINTF', $category_title) . '</strong> <br />';
+					$additional = '<strong>' . JText::sprintf('JCATEGORY_SPRINTF', htmlspecialchars((string) $category_title, ENT_QUOTES, 'UTF-8')) . '</strong> <br />';
 				}
 				elseif (isset($items[$langCode]['menutype']))
 				{
@@ -267,7 +267,7 @@ class AssociationsHelper extends JHelperContent
 					$db->setQuery($query);
 					$menutype_title = $db->loadResult();
 
-					$additional = '<strong>' . JText::sprintf('COM_MENUS_MENU_SPRINTF', $menutype_title) . '</strong><br />';
+					$additional = '<strong>' . JText::sprintf('COM_MENUS_MENU_SPRINTF', htmlspecialchars((string) $menutype_title, ENT_QUOTES, 'UTF-8')) . '</strong><br />';
 				}
 
 				$labelClass  = '';
@@ -304,12 +304,15 @@ class AssociationsHelper extends JHelperContent
 			$url     = $allow && $addLink ? $url : '';
 			$text    = strtoupper($language->sef);
 
+			// The popover shows its title and content as HTML, so that HTML is escaped once more for the attributes.
 			$tooltip = htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '<br /><br />' . $additional;
+			$popover = htmlspecialchars($language->title, ENT_QUOTES, 'UTF-8');
 			$classes = 'hasPopover label ' . $labelClass . ' label-' . $language->sef;
 
-			$items[$langCode]['link'] = '<a href="' . $url . '" title="' . $language->title . '" class="' . $classes
-						. '" data-content="' . $tooltip . '" data-placement="top">'
-						. $text . '</a>';
+			$items[$langCode]['link'] = '<a href="' . $url . '" title="' . htmlspecialchars($popover, ENT_QUOTES, 'UTF-8')
+						. '" class="' . htmlspecialchars($classes, ENT_QUOTES, 'UTF-8')
+						. '" data-content="' . htmlspecialchars($tooltip, ENT_QUOTES, 'UTF-8') . '" data-placement="top">'
+						. htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</a>';
 		}
 
 		JHtml::_('bootstrap.popover');
