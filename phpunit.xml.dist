@@ -38,6 +38,9 @@
 		<testsuite name="FinderIndexer">
 			<directory>tests/unit/suites/finderIndexer</directory>
 		</testsuite>
+		<testsuite name="site">
+			<directory>tests/unit/suites/site</directory>
+		</testsuite>
 		<testsuite name="plugins">
 			<directory>tests/unit/suites/plugins</directory>
 		</testsuite>

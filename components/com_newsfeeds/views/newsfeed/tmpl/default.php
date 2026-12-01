@@ -42,7 +42,7 @@ defined('_JEXEC') or die;
 				<span class="label label-warning"><?php echo JText::_('JUNPUBLISHED'); ?></span>
 			<?php endif; ?>
 			<a href="<?php echo $this->item->link; ?>" target="_blank">
-				<?php echo str_replace('&apos;', "'", $this->item->name); ?>
+				<?php echo $this->escape(str_replace('&apos;', "'", $this->item->name)); ?>
 			</a>
 		</h2>
 		<?php if ($this->params->get('show_tags', 1)) : ?>
@@ -75,13 +75,13 @@ defined('_JEXEC') or die;
 		<!-- Show Feed's Description -->
 		<?php if ($this->params->get('show_feed_description')) : ?>
 			<div class="feed-description">
-				<?php echo str_replace('&apos;', "'", $this->rssDoc->description); ?>
+				<?php echo \Joomla\CMS\Feed\FeedHelper::cleanText(str_replace('&apos;', "'", (string) $this->rssDoc->description)); ?>
 			</div>
 		<?php endif; ?>
 		<!-- Show Image -->
 		<?php if ($this->rssDoc->image && $this->params->get('show_feed_image')) : ?>
 			<div>
-				<img src="<?php echo $this->rssDoc->image->uri; ?>" alt="<?php echo $this->rssDoc->image->title; ?>" />
+				<img src="<?php echo htmlspecialchars((string) $this->rssDoc->image->uri, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars((string) $this->rssDoc->image->title, ENT_QUOTES, 'UTF-8'); ?>" />
 			</div>
 		<?php endif; ?>
 		<!-- Show items -->
@@ -98,11 +98,11 @@ defined('_JEXEC') or die;
 						<?php if (!empty($uri)) : ?>
 							<h3 class="feed-link">
 								<a href="<?php echo htmlspecialchars($uri); ?>" target="_blank">
-									<?php echo trim($this->rssDoc[$i]->title); ?>
+									<?php echo htmlspecialchars(str_replace('&apos;', "'", trim($this->rssDoc[$i]->title)), ENT_QUOTES, 'UTF-8', false); ?>
 								</a>
 							</h3>
 						<?php else : ?>
-							<h3 class="feed-link"><?php echo trim($this->rssDoc[$i]->title); ?></h3>
+							<h3 class="feed-link"><?php echo htmlspecialchars(str_replace('&apos;', "'", trim($this->rssDoc[$i]->title)), ENT_QUOTES, 'UTF-8', false); ?></h3>
 						<?php endif; ?>
 						<?php if ($this->params->get('show_item_description') && $text !== '') : ?>
 							<div class="feed-item-description">
@@ -110,7 +110,7 @@ defined('_JEXEC') or die;
 									<?php $text = JFilterOutput::stripImages($text); ?>
 								<?php endif; ?>
 								<?php $text = JHtml::_('string.truncate', $text, $this->params->get('feed_character_count')); ?>
-								<?php echo str_replace('&apos;', "'", $text); ?>
+								<?php echo \Joomla\CMS\Feed\FeedHelper::cleanText(str_replace('&apos;', "'", $text)); ?>
 							</div>
 						<?php endif; ?>
 					</li>

@@ -158,7 +158,7 @@ $saveOrder = $listOrder == 'ordering';
 					<?php echo JHtml::_('banner.pinned', $item->sticky, $i, $canChange);?>
 				</td>
 				<td class="center">
-					<?php echo $item->client_name;?>
+					<?php echo $this->escape($item->client_name); ?>
 				</td>
 				<td class="center">
 					<?php echo $this->escape($item->category_title); ?>
@@ -175,7 +175,7 @@ $saveOrder = $listOrder == 'ordering';
 							<?php endif; ?>
 						<?php endif; ?>
 						<?php $disabled = $saveOrder ?  '' : 'disabled="disabled"'; ?>
-						<input type="text" name="order[]" value="<?php echo $item->ordering;?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $item->name; ?> order" />
+						<input type="text" name="order[]" value="<?php echo $item->ordering;?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $this->escape($item->name); ?> order" />
 					<?php else : ?>
 						<?php echo $item->ordering; ?>
 					<?php endif; ?>

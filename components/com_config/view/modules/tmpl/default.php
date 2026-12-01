@@ -87,10 +87,10 @@ JFactory::getDocument()->addScriptDeclaration("
 
 			<div>
 				<?php echo JText::_('COM_CONFIG_MODULES_MODULE_NAME'); ?>
-				<span class="label label-default"><?php echo $this->item['title']; ?></span>
+				<span class="label label-default"><?php echo htmlspecialchars((string) $this->item['title'], ENT_QUOTES, 'UTF-8', false); ?></span>
 				&nbsp;&nbsp;
 				<?php echo JText::_('COM_CONFIG_MODULES_MODULE_TYPE'); ?>
-				<span class="label label-default"><?php echo $this->item['module']; ?></span>
+				<span class="label label-default"><?php echo $this->escape($this->item['module']); ?></span>
 			</div>
 			<hr />
 

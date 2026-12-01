@@ -132,10 +132,7 @@ class AssociationsViewAssociation extends JViewLegacy
 
 		if ($target = $input->get('target', '', 'string'))
 		{
-			$matches = preg_split("#[\:]+#", $target);
-			$this->targetAction     = $matches[2];
-			$this->targetId         = $matches[1];
-			$this->targetLanguage   = $matches[0];
+			list($this->targetLanguage, $this->targetId, $this->targetAction) = static::parseTarget($target);
 			$this->targetTitle      = AssociationsHelper::getTypeFieldName($extensionName, $typeName, 'title');
 			$task                   = $typeName . '.' . $this->targetAction;
 
@@ -150,6 +147,29 @@ class AssociationsViewAssociation extends JViewLegacy
 		$this->addToolbar();
 
 		parent::display($tpl);
+	}
+
+	/**
+	 * Splits a target value, such as fr-FR:12:edit, into its language tag, item id and action.
+	 *
+	 * A language code is up to 7 letters, digits and hyphens, as content languages allow. A part that is not a language
+	 * code, an id or a command is left empty, or 0 for the id.
+	 *
+	 * @param   string  $target  The target value from the request.
+	 *
+	 * @return  string[]  The language tag, the id and the action.
+	 *
+	 * @since   3.12.2
+	 */
+	protected static function parseTarget($target)
+	{
+		list($language, $id, $action) = array_pad(preg_split('#[\:]+#', (string) $target), 3, '');
+
+		$language = preg_match('/^[A-Za-z0-9-]{2,7}\z/', $language) ? $language : '';
+		$id       = (string) (int) $id;
+		$action   = JFilterInput::getInstance()->clean($action, 'cmd');
+
+		return array($language, $id, $action);
 	}
 
 	/**

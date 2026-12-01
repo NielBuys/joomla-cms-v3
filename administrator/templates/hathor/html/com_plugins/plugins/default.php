@@ -119,9 +119,9 @@ $saveOrder = $listOrder == 'ordering';
 					<?php endif; ?>
 					<?php if ($canEdit) : ?>
 						<a href="<?php echo JRoute::_('index.php?option=com_plugins&task=plugin.edit&extension_id='.(int) $item->extension_id); ?>">
-							<?php echo $item->name; ?></a>
+							<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?></a>
 					<?php else : ?>
-							<?php echo $item->name; ?>
+							<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?>
 					<?php endif; ?>
 				</td>
 				<td class="center">
@@ -139,7 +139,7 @@ $saveOrder = $listOrder == 'ordering';
 							<?php endif; ?>
 						<?php endif; ?>
 						<?php $disabled = $saveOrder ?  '' : 'disabled="disabled"'; ?>
-						<input type="text" name="order[]" value="<?php echo $item->ordering; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $item->name; ?> order" />
+						<input type="text" name="order[]" value="<?php echo $item->ordering; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $this->escape($item->name); ?> order" />
 					<?php else : ?>
 						<?php echo $item->ordering; ?>
 					<?php endif; ?>

@@ -56,7 +56,7 @@ $listDirn  = $this->escape($this->state->get('list.direction'));
 				<td><?php echo JHtml::_('grid.id', $i, $item->update_id); ?></td>
 				<td>
 					<span class="editlinktip hasTooltip" title="<?php echo JHtml::_('tooltipText', JText::_('JGLOBAL_DESCRIPTION'), $item->description ?: JText::_('COM_INSTALLER_MSG_UPDATE_NODESC'), 0); ?>">
-					<?php echo $item->name; ?>
+					<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?>
 					</span>
 				</td>
 				<td class="center">

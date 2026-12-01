@@ -173,7 +173,7 @@ $assoc     = JLanguageAssociations::isEnabled();
 					<?php echo JHtml::_('contact.featured', $item->featured, $i, $canChange); ?>
 				</td>
 				<td class="center">
-					<?php echo $item->category_title; ?>
+					<?php echo $this->escape($item->category_title); ?>
 				</td>
 				<td class="order">
 					<?php if ($canChange) : ?>
@@ -187,7 +187,7 @@ $assoc     = JLanguageAssociations::isEnabled();
 							<?php endif; ?>
 						<?php endif; ?>
 						<?php $disabled = $saveOrder ?  '' : 'disabled="disabled"'; ?>
-						<input type="text" name="order[]" value="<?php echo $item->ordering; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $item->name; ?> order" />
+						<input type="text" name="order[]" value="<?php echo $item->ordering; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $this->escape($item->name); ?> order" />
 					<?php else : ?>
 						<?php echo $item->ordering; ?>
 					<?php endif; ?>

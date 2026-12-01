@@ -129,7 +129,47 @@ class Menu extends Nested
 			return false;
 		}
 
+		// A URL menu item links to a page, not to script or inline data.
+		if ($this->type === 'url' && static::isScriptLink((string) $this->link))
+		{
+			$this->setError(\JText::_('JLIB_DATABASE_ERROR_MENU_LINK_SCHEME_NOT_ALLOWED'));
+
+			return false;
+		}
+
 		return true;
+	}
+
+	/**
+	 * Checks whether a link uses the javascript, vbscript or data scheme, as a browser reads it from an href.
+	 *
+	 * Character references are decoded, and white space and control characters, which browsers drop from a scheme,
+	 * are removed before the scheme is compared.
+	 *
+	 * @param   string  $link  The link.
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	protected static function isScriptLink($link)
+	{
+		// Decode up to a few times, for a reference that encodes another one.
+		for ($i = 0; $i < 5; $i++)
+		{
+			$decoded = html_entity_decode($link, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+			if ($decoded === $link)
+			{
+				break;
+			}
+
+			$link = $decoded;
+		}
+
+		$link = preg_replace('/[\x00-\x20\x7F]+/', '', $link);
+
+		return (bool) preg_match('/^(?:javascript|vbscript|data):/i', $link);
 	}
 
 	/**

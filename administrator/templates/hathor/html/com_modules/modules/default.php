@@ -174,7 +174,7 @@ $saveOrder = $listOrder == 'ordering';
 					<?php endif; ?>					
 				</td>
 				<td class="center">
-					<?php echo $item->position; ?>
+					<?php echo $this->escape($item->position); ?>
 				</td>
 				<td class="order">
 					<?php if ($canChange) : ?>
@@ -188,13 +188,13 @@ $saveOrder = $listOrder == 'ordering';
 							<?php endif; ?>
 						<?php endif; ?>
 						<?php $disabled = $saveOrder ?  '' : 'disabled="disabled"'; ?>
-						<input type="text" name="order[]" value="<?php echo $item->ordering; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $item->title; ?> order" />
+						<input type="text" name="order[]" value="<?php echo $item->ordering; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $this->escape($item->title); ?> order" />
 					<?php else : ?>
 						<?php echo $item->ordering; ?>
 					<?php endif; ?>
 				</td>
 				<td class="left">
-					<?php echo $item->name; ?>
+					<?php echo htmlspecialchars($item->name, ENT_QUOTES, 'UTF-8', false); ?>
 				</td>
 				<td class="center">
 					<?php echo $item->pages; ?>

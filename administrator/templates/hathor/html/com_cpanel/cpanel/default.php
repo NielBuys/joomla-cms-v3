@@ -36,7 +36,7 @@ if (JFactory::getUser()->authorise('core.manage', 'com_postinstall')) :
 foreach ($this->modules as $module)
 {
 	$output = JModuleHelper::renderModule($module);
-	echo JHtml::_('sliders.panel', $module->title, 'cpanel-panel-' . $module->name);
+	echo JHtml::_('sliders.panel', htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false), 'cpanel-panel-' . $module->name);
 	echo $output;
 }
 

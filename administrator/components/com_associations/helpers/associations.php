@@ -127,6 +127,34 @@ class AssociationsHelper extends JHelperContent
 	}
 
 	/**
+	 * Check that an item type names a type that its extension declares.
+	 *
+	 * @param   string  $itemType  The extension name and the type name joined by a dot, for example com_content.article
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	public static function isSupportedItemType($itemType)
+	{
+		list($extensionName, $typeName) = array_pad(explode('.', (string) $itemType, 2), 2, '');
+
+		if (!self::hasSupport($extensionName))
+		{
+			return false;
+		}
+
+		$helper = self::getExtensionHelper($extensionName);
+
+		if ($helper === null)
+		{
+			return false;
+		}
+
+		return in_array($typeName, $helper->getItemTypes(), true);
+	}
+
+	/**
 	 * Get the extension specific helper class name
 	 *
 	 * @param   string  $extensionName  The extension name with com_
@@ -224,7 +252,7 @@ class AssociationsHelper extends JHelperContent
 					$db->setQuery($query);
 					$category_title = $db->loadResult();
 
-					$additional = '<strong>' . JText::sprintf('JCATEGORY_SPRINTF', $category_title) . '</strong> <br />';
+					$additional = '<strong>' . JText::sprintf('JCATEGORY_SPRINTF', htmlspecialchars((string) $category_title, ENT_QUOTES, 'UTF-8')) . '</strong> <br />';
 				}
 				elseif (isset($items[$langCode]['menutype']))
 				{
@@ -239,7 +267,7 @@ class AssociationsHelper extends JHelperContent
 					$db->setQuery($query);
 					$menutype_title = $db->loadResult();
 
-					$additional = '<strong>' . JText::sprintf('COM_MENUS_MENU_SPRINTF', $menutype_title) . '</strong><br />';
+					$additional = '<strong>' . JText::sprintf('COM_MENUS_MENU_SPRINTF', htmlspecialchars((string) $menutype_title, ENT_QUOTES, 'UTF-8')) . '</strong><br />';
 				}
 
 				$labelClass  = '';
@@ -279,9 +307,7 @@ class AssociationsHelper extends JHelperContent
 			$tooltip = htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '<br /><br />' . $additional;
 			$classes = 'hasPopover label ' . $labelClass . ' label-' . $language->sef;
 
-			$items[$langCode]['link'] = '<a href="' . $url . '" title="' . $language->title . '" class="' . $classes
-						. '" data-content="' . $tooltip . '" data-placement="top">'
-						. $text . '</a>';
+			$items[$langCode]['link'] = JHtml::_('association.popover', $url, $text, $language->title, $tooltip, $classes);
 		}
 
 		JHtml::_('bootstrap.popover');

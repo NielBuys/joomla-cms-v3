@@ -16,6 +16,15 @@ $object2 = $version2->data;
 JHtml::addIncludePath(JPATH_COMPONENT_ADMINISTRATOR . '/helpers/html');
 JHtml::_('textdiff.textdiff', 'diff');
 
+/*
+ * The value columns show the text of a value and the text diff compares them, the hidden HTML columns hold its source
+ * for the HTML diff. Neither renders the value as markup.
+ */
+$valueText = function ($value)
+{
+	return $this->escape(html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+};
+
 JFactory::getDocument()->addScriptDeclaration("
 	(function ($){
 		$(document).ready(function (){
@@ -53,8 +62,8 @@ JFactory::getDocument()->addScriptDeclaration("
 	<th width="25%"><?php echo JText::_('COM_CONTENTHISTORY_PREVIEW_FIELD'); ?></th>
 	<th style="display:none" />
 	<th style="display:none" />
-	<th><?php echo JText::sprintf('COM_CONTENTHISTORY_COMPARE_VALUE1', $version1->save_date, $version1->version_note); ?></th>
-	<th><?php echo JText::sprintf('COM_CONTENTHISTORY_COMPARE_VALUE2', $version2->save_date, $version2->version_note); ?></th>
+	<th><?php echo JText::sprintf('COM_CONTENTHISTORY_COMPARE_VALUE1', $this->escape($version1->save_date), $this->escape($version1->version_note)); ?></th>
+	<th><?php echo JText::sprintf('COM_CONTENTHISTORY_COMPARE_VALUE2', $this->escape($version2->save_date), $this->escape($version2->version_note)); ?></th>
 	<th class="diff-header"><?php echo JText::_('COM_CONTENTHISTORY_COMPARE_DIFF'); ?></th>
 	<th class="diffhtml-header"><?php echo JText::_('COM_CONTENTHISTORY_COMPARE_DIFF'); ?></th>
 </tr></thead>
@@ -63,30 +72,30 @@ JFactory::getDocument()->addScriptDeclaration("
 	<?php $rowClass = ($value->value == $object2->$name->value) ? 'items-equal' : 'items-not-equal'; ?>
 	<tr class="<?php echo $rowClass; ?>">
 	<?php if (is_object($value->value)) : ?>
-		<td><strong><?php echo $value->label; ?></strong></td>
+		<td><strong><?php echo $this->escape($value->label); ?></strong></td>
 		<td /><td /><td />
 		<?php foreach ($value->value as $subName => $subValue) : ?>
 			<?php $newSubValue = isset($object2->$name->value->$subName->value) ? $object2->$name->value->$subName->value : ''; ?>
 			<?php if ($subValue->value || $newSubValue) : ?>
 				<?php $rowClass = ($subValue->value == $newSubValue) ? 'items-equal' : 'items-not-equal'; ?>
 				<tr class="<?php echo $rowClass; ?>">
-				<td><i>&nbsp;&nbsp;<?php echo $subValue->label; ?></i></td>
+				<td><i>&nbsp;&nbsp;<?php echo $this->escape($subValue->label); ?></i></td>
 				<td class="originalhtml" style="display:none" ><?php echo htmlspecialchars($subValue->value, ENT_COMPAT, 'UTF-8'); ?></td>
 				<td class="changedhtml" style="display:none" ><?php echo htmlspecialchars($newSubValue, ENT_COMPAT, 'UTF-8'); ?></td>
-				<td class="original"><?php echo $subValue->value; ?></td>
-				<td class="changed"><?php echo $newSubValue; ?></td>
+				<td class="original"><?php echo $valueText($subValue->value); ?></td>
+				<td class="changed"><?php echo $valueText($newSubValue); ?></td>
 				<td class="diff" />
 				<td class="diffhtml" />
 				</tr>
 			<?php endif; ?>
 		<?php endforeach; ?>
 	<?php else : ?>
-		<td><strong><?php echo $value->label; ?></strong></td>
+		<td><strong><?php echo $this->escape($value->label); ?></strong></td>
 		<td class="originalhtml" style="display:none" ><?php echo htmlspecialchars($value->value); ?></td>
 		<?php $object2->$name->value = is_object($object2->$name->value) ? json_encode($object2->$name->value) : $object2->$name->value; ?>
 		<td class="changedhtml" style="display:none" ><?php echo htmlspecialchars($object2->$name->value, ENT_COMPAT, 'UTF-8'); ?></td>
-		<td class="original"><?php echo $value->value; ?></td>
-		<td class="changed"><?php echo $object2->$name->value; ?></td>
+		<td class="original"><?php echo $valueText($value->value); ?></td>
+		<td class="changed"><?php echo $valueText($object2->$name->value); ?></td>
 		<td class="diff" />
 		<td class="diffhtml" />
 	<?php endif; ?>

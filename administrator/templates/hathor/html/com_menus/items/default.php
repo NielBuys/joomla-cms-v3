@@ -179,7 +179,7 @@ $assoc      = JLanguageAssociations::isEnabled() && $this->state->get('filter.cl
 							<span><?php echo $this->pagination->orderDownIcon($i, $this->pagination->total, isset($this->ordering[$item->parent_id][$orderkey + 1]), 'items.orderdown', 'JLIB_HTML_MOVE_DOWN', $ordering); ?></span>
 						<?php endif; ?>
 						<?php $disabled = $saveOrder ? '' : 'disabled="disabled"'; ?>
-						<input type="text" name="order[]" value="<?php echo $orderkey + 1; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $item->title; ?> order" />
+						<input type="text" name="order[]" value="<?php echo $orderkey + 1; ?>" <?php echo $disabled; ?> class="text-area-order" title="<?php echo $this->escape($item->title); ?> order" />
 					<?php else : ?>
 						<?php echo $orderkey + 1; ?>
 					<?php endif; ?>
@@ -208,7 +208,7 @@ $assoc      = JLanguageAssociations::isEnabled() && $this->state->get('filter.cl
 							<?php if ($item->language_image) : ?>
 								<?php echo JHtml::_('image', 'mod_languages/' . $item->language_image . '.gif', $item->language_title, array('title' => $item->language_title), true); ?>
 							<?php else : ?>
-								<span class="label" title="<?php echo $item->language_title; ?>"><?php echo $item->language_sef; ?></span>
+								<span class="label" title="<?php echo $this->escape($item->language_title); ?>"><?php echo $item->language_sef; ?></span>
 							<?php endif; ?>
 						<?php endif; ?>
 					<?php endif; ?>

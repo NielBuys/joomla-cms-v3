@@ -64,7 +64,7 @@ $listDirn  = $this->escape($this->state->get('list.direction'));
 					<a class="pointer"
 						data-user-value="<?php echo $item->id; ?>" data-user-name="<?php echo $this->escape($item->name); ?>" data-user-field="<?php echo $this->escape($field);?>"
 						onclick="if (window.parent) window.parent.jSelectUser(this);">
-						<?php echo $item->name; ?></a>
+						<?php echo $this->escape($item->name); ?></a>
 				</td>
 				<td class="center">
 					<?php echo $item->username; ?>

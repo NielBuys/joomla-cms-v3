@@ -61,7 +61,7 @@ if (!empty($this->query->highlight)
 <li>
 	<h4 class="result-title <?php echo $mime; ?>">
 		<a href="<?php echo JRoute::_($route); ?>">
-			<?php echo $this->result->title; ?>
+			<?php echo htmlspecialchars((string) $this->result->title, ENT_QUOTES, 'UTF-8', false); ?>
 		</a>
 	</h4>
 	<?php if ($show_description && $description !== '') : ?>

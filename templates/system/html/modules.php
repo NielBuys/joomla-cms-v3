@@ -35,7 +35,7 @@ function modChrome_html5($module, &$params, &$attribs)
 		<<?php echo $moduleTag; ?> class="moduletable<?php echo htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_COMPAT, 'UTF-8') . $moduleClass; ?>">
 
 		<?php if ((bool) $module->showtitle) :?>
-			<<?php echo $headerTag . $headerClass . '>' . $module->title; ?></<?php echo $headerTag; ?>>
+			<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
 		<?php endif; ?>
 
 			<?php echo $module->content; ?>
@@ -54,7 +54,7 @@ function modChrome_table($module, &$params, &$attribs)
 	<?php if ((bool) $module->showtitle) : ?>
 		<tr>
 			<th>
-				<?php echo $module->title; ?>
+				<?php echo htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?>
 			</th>
 		</tr>
 	<?php endif; ?>
@@ -100,7 +100,7 @@ function modChrome_xhtml($module, &$params, &$attribs)
 	if (!empty ($module->content)) : ?>
 		<<?php echo $moduleTag; ?> class="moduletable<?php echo htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_COMPAT, 'UTF-8') . $moduleClass; ?>">
 			<?php if ((bool) $module->showtitle) : ?>
-				<<?php echo $headerTag . $headerClass . '>' . $module->title; ?></<?php echo $headerTag; ?>>
+				<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
 			<?php endif; ?>
 			<?php echo $module->content; ?>
 		</<?php echo $moduleTag; ?>>
@@ -117,7 +117,7 @@ function modChrome_rounded($module, &$params, &$attribs)
 				<div>
 					<div>
 						<?php if ((bool) $module->showtitle) : ?>
-							<h3><?php echo $module->title; ?></h3>
+							<h3><?php echo htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?></h3>
 						<?php endif; ?>
 					<?php echo $module->content; ?>
 					</div>
@@ -170,10 +170,10 @@ function modChrome_outline($module, &$params, &$attribs)
 	<div class="mod-preview">
 		<div class="mod-preview-info">
 			<div class="mod-preview-position">
-				<?php echo JText::sprintf('JGLOBAL_PREVIEW_POSITION', $module->position); ?>
+				<?php echo JText::sprintf('JGLOBAL_PREVIEW_POSITION', htmlspecialchars((string) $module->position, ENT_QUOTES, 'UTF-8')); ?>
 			</div>
 			<div class="mod-preview-style">
-				<?php echo JText::sprintf('JGLOBAL_PREVIEW_STYLE', $module->style); ?>
+				<?php echo JText::sprintf('JGLOBAL_PREVIEW_STYLE', htmlspecialchars((string) $module->style, ENT_QUOTES, 'UTF-8')); ?>
 			</div>
 		</div>
 		<div class="mod-preview-wrapper">
