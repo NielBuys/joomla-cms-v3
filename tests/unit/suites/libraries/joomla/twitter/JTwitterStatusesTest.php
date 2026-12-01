@@ -389,7 +389,7 @@ class JTwitterStatusesTest extends TestCase
 
 		// Set POST request parameters.
 		$data = array();
-		$data['status'] = utf8_encode($status);
+		$data['status'] = mb_convert_encoding($status, 'UTF-8', 'ISO-8859-1');
 		$data['in_reply_to_status_id'] = $in_reply_to_status_id;
 		$data['lat'] = $lat;
 		$data['long'] = $long;
@@ -428,7 +428,7 @@ class JTwitterStatusesTest extends TestCase
 
 		// Set POST request parameters.
 		$data = array();
-		$data['status'] = utf8_encode($status);
+		$data['status'] = mb_convert_encoding($status, 'UTF-8', 'ISO-8859-1');
 
 		$this->client->expects($this->once())
 			->method('post')
@@ -981,7 +981,7 @@ class JTwitterStatusesTest extends TestCase
 		// Set POST request parameters.
 		$data = array();
 		$data['media[]'] = "@{$media}";
-		$data['status'] = utf8_encode($status);
+		$data['status'] = mb_convert_encoding($status, 'UTF-8', 'ISO-8859-1');
 		$data['in_reply_to_status_id'] = $in_reply_to_status_id;
 		$data['lat'] = $lat;
 		$data['long'] = $long;
@@ -1029,7 +1029,7 @@ class JTwitterStatusesTest extends TestCase
 		// Set POST request parameters.
 		$data = array();
 		$data['media[]'] = "@{$media}";
-		$data['status'] = utf8_encode($status);
+		$data['status'] = mb_convert_encoding($status, 'UTF-8', 'ISO-8859-1');
 
 		$this->client->expects($this->once())
 			->method('post')

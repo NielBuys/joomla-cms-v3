@@ -34,9 +34,9 @@ class InstallationFormRuleUsername extends JFormRule
 	{
 		$filterInput = InputFilter::getInstance();
 
-		if (preg_match('#[<>"\'%;()&\\\\]|\\.\\./#', $value) || strlen(utf8_decode($value)) < 2
+		if (preg_match('#[<>"\'%;()&\\\\]|\\.\\./#', $value) || mb_strlen($value, 'UTF-8') < 2
 			|| $filterInput->clean($value, 'TRIM') !== $value
-			|| strlen(utf8_decode($value)) > $element['size'])
+			|| mb_strlen($value, 'UTF-8') > $element['size'])
 		{
 			return false;
 		}
