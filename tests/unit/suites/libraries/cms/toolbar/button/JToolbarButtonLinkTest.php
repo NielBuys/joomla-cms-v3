@@ -82,11 +82,76 @@ class JToolbarButtonLinkTest extends TestCase
 		$url = 'https://www.joomla.org';
 
 		$this->assertMatchesRegularExpression(
-			'#<button onclick="location.href=\'' . preg_quote($url, '#') . '\';" class="btn btn-small">\s*'
+			'#<button onclick="location.href=&quot;' . preg_quote($url, '#') . '&quot;;" class="btn btn-small">\s*'
 			. '<span class="icon-' . preg_quote($name, '#') . '" aria-hidden=\"true\"></span>\s+' . preg_quote($text, '#') . '\s*'
 			. '</button>\s*#',
 			$this->object->fetchButton('Link', $name, $text, $url)
 		);
+	}
+
+	/**
+	 * Gets the JavaScript in the onclick attribute of a link button, as the browser sees it.
+	 *
+	 * @param   string  $url    The URL.
+	 * @param   string  $name   The button name.
+	 *
+	 * @return  string
+	 */
+	private function getOnclick($url, $name = 'test')
+	{
+		$html = $this->object->fetchButton('Link', $name, 'Text', $url);
+
+		$this->assertSame(1, preg_match('#onclick="([^"]*)"#', $html, $match));
+
+		return html_entity_decode($match[1], ENT_QUOTES, 'UTF-8');
+	}
+
+	/**
+	 * Link URLs given as written in HTML, with &amp;, reach location.href as URLs, and back() still works.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	public function testFetchButtonKeepsCoreLinksWorking()
+	{
+		// What JRoute::_() returns, as the System Information and Privacy request views pass it.
+		$onclick = $this->getOnclick('index.php?option=com_admin&amp;view=sysinfo&amp;format=text&amp;abc123=1');
+		$this->assertSame(
+			'index.php?option=com_admin&view=sysinfo&format=text&abc123=1',
+			json_decode(substr($onclick, strlen('location.href='), -1))
+		);
+
+		// A plain URL, as the Languages views pass it.
+		$onclick = $this->getOnclick('index.php?option=com_installer&view=languages');
+		$this->assertSame('index.php?option=com_installer&view=languages', json_decode(substr($onclick, strlen('location.href='), -1)));
+
+		// The default of JToolbarHelper::back().
+		$onclick = $this->getOnclick('javascript:history.back();');
+		$this->assertSame('javascript:history.back();', json_decode(substr($onclick, strlen('location.href='), -1)));
+	}
+
+	/**
+	 * Quotes in the URL stay inside the JavaScript string and the attribute, and the icon class is escaped.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	public function testFetchButtonEscapesTheUrlAndClass()
+	{
+		$url  = 'index.php?a=1\';alert(1);//" onmouseover="alert(2)&quot;';
+		$html = $this->object->fetchButton('Link', 'x" onmouseover="alert(3)', 'Text', $url);
+
+		$this->assertStringNotContainsString('" onmouseover=', $html);
+		$this->assertStringContainsString('class="icon-x&quot; onmouseover=&quot;alert(3)"', $html);
+
+		$this->assertSame(1, preg_match('#onclick="([^"]*)"#', $html, $match));
+		$onclick = html_entity_decode($match[1], ENT_QUOTES, 'UTF-8');
+
+		// One JavaScript string with no quote, apostrophe or ampersand left inside it.
+		$this->assertSame(1, preg_match('#^location\.href=("[^"\'&<>]*");$#', $onclick, $literal));
+		$this->assertSame('index.php?a=1\';alert(1);//" onmouseover="alert(2)"', json_decode($literal[1]));
 	}
 
 	/**

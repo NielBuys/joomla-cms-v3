@@ -15,7 +15,7 @@ $text   = $displayData['text'];
 
 ?>
 
-<a href="<?php echo $doTask; ?>;" class="toolbar">
-	<span class="<?php echo $class; ?>"></span>
+<a href="<?php echo htmlspecialchars($doTask, ENT_QUOTES, 'UTF-8', false); ?>;" class="toolbar">
+	<span class="<?php echo htmlspecialchars($class, ENT_QUOTES, 'UTF-8'); ?>"></span>
 	<?php echo $text; ?>
 </a>
