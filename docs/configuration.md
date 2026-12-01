@@ -310,7 +310,8 @@ The next settings only matter for the matching session handler.
   | `maximum` | everything (`E_ALL`) | yes |
   | `development` | everything (`-1`) | yes |
 
-  Any other value is passed to PHP's `error_reporting()` as it is, with errors shown. With
+  The old values `-1` (the same as `default`) and `0` (the same as `none`) are also accepted. Any
+  other value is passed to PHP's `error_reporting()` as it is, with errors shown. With
   `maximum` and `development`, error pages also add the error message to the HTTP status line.
   Shown errors can reveal paths and code to visitors: on a live site use `default` or `none`, and
   use the others only while you fix a problem.
@@ -319,7 +320,7 @@ The next settings only matter for the matching session handler.
   default `0`
   Redirects HTTP requests to HTTPS (with a 301) for the chosen part of the site and marks the
   session cookie as secure there. Links in emails sent by Joomla follow this setting. When you
-  save a non-zero value, Joomla first requests the site over HTTPS; if that fails, it saves `0`
+  change it to a non-zero value, Joomla first requests the site over HTTPS; if that fails, it saves `0`
   and shows a warning.
   Joomla treats a request as HTTPS when the server says so or when an `X-Forwarded-Proto` header
   says it is not `http`. This does not depend on `$behind_loadbalancer`.
@@ -469,7 +470,7 @@ they are (except `$session_name`, which follows `$shared_session`).
   HTTPS, `http://` in it is changed to `https://`. A wrong value breaks links, styles and
   scripts. Leave it empty unless the detected URLs are wrong.
 
-- **`$helpurl`** · file only (in this fork) · URL template · default: the joomla.org help proxy
+- **`$helpurl`** · file only · URL template · default: the joomla.org help proxy
   The help server for the Help buttons. Joomla replaces placeholders such as `{major}`,
   `{minor}`, `{keyref}` and `{langcode}` when it builds a help link. Empty means local help
   files in the administrator's `help` folder. The installer writes the help server chosen during
@@ -493,7 +494,7 @@ they are (except `$session_name`, which follows `$shared_session`).
   The user ID of an emergency Super User. While it matches, that user account has Super User
   rights, whatever groups it belongs to. The value is matched against user IDs only, never
   usernames. Leading and trailing spaces are ignored, and leading zeros do not matter (`042` is
-  user ID 42). A value that is not made of digits matches nobody. It does not create a user or
+  user ID 42). A value that is not made of digits, or is `0`, matches nobody. It does not create a user or
   reset a password: the account must exist and you must be able to log in to it.
   *Changed in 3.12.2:* earlier versions also matched `$root_user` against usernames. If your
   `$root_user` holds a username, move it to `$root_user_name`. This matters most for a username
@@ -502,14 +503,18 @@ they are (except `$session_name`, which follows `$shared_session`).
 - **`$root_user_name`** · file only, new in 3.12.2 · username · default empty (off)
   The username of an emergency Super User, matched exactly (upper and lower case count).
   Leading and trailing spaces are ignored. While it is set, no other user can take that
-  username, and the user who holds it cannot rename their account.
+  username, and the user who holds it cannot rename their account. The account must already
+  exist: while the setting names a username that no account has, no account can be saved with
+  that username. Use the username's exact case. A value that differs only in case grants
+  nothing, and on databases that compare usernames without case it also stops that account from
+  being saved.
 
 From 3.12.2 a new installation writes both settings, empty. Sites installed before that may not
 have them in the file; a missing setting is off.
 
 **Using the emergency settings.** `$root_user` and `$root_user_name` may both be set. While
-either one is not empty, the administrator shows a warning with a link that removes both
-settings from the file. They are for emergencies only, such as when no Super User can log in:
+either one is not empty, the administrator shows the emergency user and Super Users a warning
+with a link that removes both settings from the file. They are for emergencies only, such as when no Super User can log in:
 add the setting, log in, repair the accounts, then remove it straight away with the warning's
 link or by editing the file.
 
@@ -537,3 +542,6 @@ Changes to how these settings work, compared with the last upstream Joomla 3 rel
 - **3.12.2:** `$root_user` matches user IDs only; the new `$root_user_name` matches a username;
   the administrator warning appears while either is not empty, and its link removes both; new
   installations write both settings, empty.
+- **3.12.2:** viewing the Global Configuration needs the Configure ACL & Options permission
+  (`core.admin`), as saving it already did. "Configure Options Only" (`core.options`) still opens
+  the options of a component.
