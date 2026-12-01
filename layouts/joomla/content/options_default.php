@@ -24,7 +24,7 @@ defined('_JEXEC') or die;
 			<?php if ($field->showon) : ?>
 				<?php JHtml::_('jquery.framework'); ?>
 				<?php JHtml::_('script', 'jui/cms.js', array('version' => 'auto', 'relative' => true)); ?>
-				<?php $datashowon = ' data-showon=\'' . json_encode(JFormHelper::parseShowOnConditions($field->showon, $field->formControl, $field->group)) . '\''; ?>
+				<?php $datashowon = ' data-showon=\'' . json_encode(JFormHelper::parseShowOnConditions($field->showon, $field->formControl, $field->group), JSON_HEX_APOS | JSON_HEX_AMP) . '\''; ?>
 			<?php endif; ?>
 			<div class="control-group<?php echo $groupClass; ?>"<?php echo $datashowon; ?>>
 				<?php if (!isset($displayData->showlabel) || $displayData->showlabel) : ?>

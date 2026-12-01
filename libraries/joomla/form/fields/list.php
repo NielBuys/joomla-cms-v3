@@ -170,7 +170,8 @@ class JFormFieldList extends JFormField
 			{
 				$tmp['optionattr'] = " data-showon='" .
 					json_encode(
-						JFormHelper::parseShowOnConditions((string) $option['showon'], $this->formControl, $this->group)
+						JFormHelper::parseShowOnConditions((string) $option['showon'], $this->formControl, $this->group),
+						JSON_HEX_APOS | JSON_HEX_AMP
 						)
 					. "'";
 			}
