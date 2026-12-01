@@ -489,4 +489,71 @@ class JUserTest extends TestCaseDatabase
 
 		$this->assertSame($expected, $user->authorise('core.admin'));
 	}
+
+	/**
+	 * Test cases for the activation token in save()
+	 *
+	 * @return  array
+	 *
+	 * @since   3.12.2
+	 */
+	public function casesSaveActivation()
+	{
+		return array(
+			'email change clears the token' => array(0, array('email' => 'changed@example.com'), ''),
+			'password change clears the token' => array(0, array('password' => 'changed-password-hash'), ''),
+			'other changes keep the token' => array(0, array('name' => 'Changed Name'), 'reset-token'),
+			'blocked user keeps the token on email change' => array(1, array('email' => 'changed@example.com'), 'reset-token'),
+			'blocked user keeps the token on password change' => array(1, array('password' => 'changed-password-hash'), 'reset-token'),
+		);
+	}
+
+	/**
+	 * Tests that JUser::save() unsets the activation (password reset) token when the password or email changes.
+	 *
+	 * @param   integer  $block     The block state of the user
+	 * @param   array    $changes   The properties to change
+	 * @param   string   $expected  The expected stored activation
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 *
+	 * @covers  JUser::save
+	 * @dataProvider  casesSaveActivation
+	 */
+	public function testSaveActivation($block, $changes, $expected)
+	{
+		// No user plugins are needed to store the user
+		TestReflection::setValue('JPluginHelper', 'plugins', array());
+
+		// Storing a blocked user deletes its remember me keys
+		self::$driver->setQuery(
+			'CREATE TABLE IF NOT EXISTS ' . self::$driver->quoteName('#__user_keys') . ' (id INTEGER PRIMARY KEY, user_id TEXT)'
+		)->execute();
+
+		try
+		{
+			self::$driver->setQuery(
+				'UPDATE #__users SET activation = ' . self::$driver->quote('reset-token') . ', block = ' . (int) $block . ' WHERE id = 99'
+			)->execute();
+
+			$user = new JUser(99);
+
+			foreach ($changes as $key => $value)
+			{
+				$user->$key = $value;
+			}
+
+			$this->assertTrue($user->save(), $user->getError());
+			$this->assertSame($expected, $user->activation);
+
+			$stored = self::$driver->setQuery('SELECT activation FROM #__users WHERE id = 99')->loadResult();
+			$this->assertSame($expected, $stored);
+		}
+		finally
+		{
+			TestReflection::setValue('JPluginHelper', 'plugins', null);
+		}
+	}
 }

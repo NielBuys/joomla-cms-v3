@@ -794,6 +794,17 @@ class User extends \JObject
 				}
 			}
 
+			/*
+			 * A password reset token is only valid for the password and email address it was sent for. Unset it
+			 * when either changes. A blocked user keeps the token, it is the registration activation.
+			 */
+			if (!$isNew && !empty($this->activation) && !$this->block
+				&& ((string) $this->password !== (string) $oldUser->password || (string) $this->email !== (string) $oldUser->email))
+			{
+				$this->activation  = '';
+				$table->activation = '';
+			}
+
 			// Fire the onUserBeforeSave event.
 			PluginHelper::importPlugin('user');
 			$dispatcher = \JEventDispatcher::getInstance();
