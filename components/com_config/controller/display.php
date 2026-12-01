@@ -95,6 +95,14 @@ class ConfigControllerDisplay extends JControllerBase
 				return;
 			}
 
+			// The Global Configuration shows the site settings and needs core.admin, as saving them does
+			if ($viewName === 'application' && !JFactory::getUser()->authorise('core.admin'))
+			{
+				$this->app->enqueueMessage(JText::_('JERROR_ALERTNOAUTHOR'), 'error');
+
+				return;
+			}
+
 			// Access check.
 			if (!JFactory::getUser()->authorise('core.admin', $component)
 				&& !JFactory::getUser()->authorise('core.options', $component))
