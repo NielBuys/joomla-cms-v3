@@ -35,7 +35,7 @@ function modChrome_html5($module, &$params, &$attribs)
 		<<?php echo $moduleTag; ?> class="moduletable<?php echo htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_COMPAT, 'UTF-8') . $moduleClass; ?>">
 
 		<?php if ((bool) $module->showtitle) :?>
-			<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
+			<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
 		<?php endif; ?>
 
 			<?php echo $module->content; ?>
@@ -54,7 +54,7 @@ function modChrome_table($module, &$params, &$attribs)
 	<?php if ((bool) $module->showtitle) : ?>
 		<tr>
 			<th>
-				<?php echo htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false); ?>
+				<?php echo htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?>
 			</th>
 		</tr>
 	<?php endif; ?>
@@ -100,7 +100,7 @@ function modChrome_xhtml($module, &$params, &$attribs)
 	if (!empty ($module->content)) : ?>
 		<<?php echo $moduleTag; ?> class="moduletable<?php echo htmlspecialchars($params->get('moduleclass_sfx', ''), ENT_COMPAT, 'UTF-8') . $moduleClass; ?>">
 			<?php if ((bool) $module->showtitle) : ?>
-				<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
+				<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
 			<?php endif; ?>
 			<?php echo $module->content; ?>
 		</<?php echo $moduleTag; ?>>
@@ -117,7 +117,7 @@ function modChrome_rounded($module, &$params, &$attribs)
 				<div>
 					<div>
 						<?php if ((bool) $module->showtitle) : ?>
-							<h3><?php echo htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false); ?></h3>
+							<h3><?php echo htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?></h3>
 						<?php endif; ?>
 					<?php echo $module->content; ?>
 					</div>

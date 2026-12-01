@@ -30,7 +30,7 @@ function modChrome_title($module, &$params, &$attribs)
 {
 	if ($module->content)
 	{
-		echo '<div class="module-title"><h6>' . htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false) . '</h6></div>';
+		echo '<div class="module-title"><h6>' . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false) . '</h6></div>';
 		echo $module->content;
 	}
 }
@@ -60,7 +60,7 @@ function modChrome_well($module, &$params, &$attribs)
 
 			if ($module->showtitle)
 			{
-				echo '<' . $headerTag . ' class="module-title nav-header' . $headerClass . '">' . htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false) . '</' . $headerTag . '>';
+				echo '<' . $headerTag . ' class="module-title nav-header' . $headerClass . '">' . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false) . '</' . $headerTag . '>';
 			}
 
 			echo $module->content;

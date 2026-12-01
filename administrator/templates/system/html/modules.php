@@ -35,7 +35,7 @@ function modChrome_html5($module, &$params, &$attribs)
 
 		if ((bool) $module->showtitle)
 		{
-			$html .= "<{$headerTag} class=\"{$headerClass}\">" . htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false) . "</{$headerTag}>";
+			$html .= "<{$headerTag} class=\"{$headerClass}\">" . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false) . "</{$headerTag}>";
 		}
 
 		$html .= $module->content;
@@ -65,7 +65,7 @@ function modChrome_xhtml($module, &$params, &$attribs)
 	if (!empty ($content)) : ?>
 		<<?php echo $moduleTag; ?> class="module<?php echo htmlspecialchars($params->get('moduleclass_sfx'), ENT_COMPAT, 'UTF-8') . $moduleClass; ?>">
 			<?php if ($module->showtitle != 0) : ?>
-				<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
+				<<?php echo $headerTag . $headerClass . '>' . htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false); ?></<?php echo $headerTag; ?>>
 			<?php endif; ?>
 			<?php echo $content; ?>
 		</<?php echo $moduleTag; ?>>
@@ -81,7 +81,7 @@ function modChrome_sliders($module, &$params, &$attribs)
 
 	if (!empty($content))
 	{
-		echo JHtml::_('sliders.panel', htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false), 'module' . $module->id);
+		echo JHtml::_('sliders.panel', htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false), 'module' . $module->id);
 		echo $content;
 	}
 }
@@ -95,7 +95,7 @@ function modChrome_tabs($module, &$params, &$attribs)
 
 	if (!empty($content))
 	{
-		echo JHtml::_('tabs.panel', htmlspecialchars($module->title, ENT_QUOTES, 'UTF-8', false), 'module' . $module->id);
+		echo JHtml::_('tabs.panel', htmlspecialchars((string) $module->title, ENT_QUOTES, 'UTF-8', false), 'module' . $module->id);
 		echo $content;
 	}
 }
