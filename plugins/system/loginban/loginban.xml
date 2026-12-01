@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension version="3.12" type="plugin" group="system" method="upgrade">
+	<name>plg_system_loginban</name>
+	<author>Joomla! Project</author>
+	<creationDate>December 2026</creationDate>
+	<copyright>(C) 2026 Open Source Matters, Inc.</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE.txt</license>
+	<authorEmail>admin@joomla.org</authorEmail>
+	<authorUrl>www.joomla.org</authorUrl>
+	<version>3.12.2</version>
+	<description>PLG_SYSTEM_LOGINBAN_XML_DESCRIPTION</description>
+	<files>
+		<filename plugin="loginban">loginban.php</filename>
+		<folder>fields</folder>
+	</files>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/en-GB.plg_system_loginban.ini</language>
+		<language tag="en-GB">en-GB/en-GB.plg_system_loginban.sys.ini</language>
+	</languages>
+	<config>
+		<fields name="params" addfieldpath="/plugins/system/loginban/fields">
+			<fieldset name="basic">
+				<field
+					name="max_failures"
+					type="number"
+					label="PLG_SYSTEM_LOGINBAN_MAX_FAILURES_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_MAX_FAILURES_DESC"
+					filter="uint"
+					validate="number"
+					min="1"
+					default="5"
+				/>
+
+				<field
+					name="find_time"
+					type="number"
+					label="PLG_SYSTEM_LOGINBAN_FIND_TIME_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_FIND_TIME_DESC"
+					filter="uint"
+					validate="number"
+					min="1"
+					default="10"
+				/>
+
+				<field
+					name="ban_time"
+					type="number"
+					label="PLG_SYSTEM_LOGINBAN_BAN_TIME_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_BAN_TIME_DESC"
+					filter="uint"
+					validate="number"
+					min="1"
+					default="30"
+				/>
+
+				<field
+					name="block_scope"
+					type="list"
+					label="PLG_SYSTEM_LOGINBAN_BLOCK_SCOPE_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_BLOCK_SCOPE_DESC"
+					default="login"
+					>
+					<option value="login">PLG_SYSTEM_LOGINBAN_BLOCK_SCOPE_LOGIN</option>
+					<option value="site">PLG_SYSTEM_LOGINBAN_BLOCK_SCOPE_SITE</option>
+				</field>
+
+				<field
+					name="whitelist"
+					type="textarea"
+					label="PLG_SYSTEM_LOGINBAN_WHITELIST_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_WHITELIST_DESC"
+					rows="5"
+					cols="40"
+					filter="string"
+				/>
+
+				<field
+					name="blacklist"
+					type="textarea"
+					label="PLG_SYSTEM_LOGINBAN_BLACKLIST_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_BLACKLIST_DESC"
+					rows="5"
+					cols="40"
+					filter="string"
+				/>
+			</fieldset>
+
+			<fieldset name="bans" label="PLG_SYSTEM_LOGINBAN_FIELDSET_BANS">
+				<field
+					name="current_bans"
+					type="loginbans"
+					label="PLG_SYSTEM_LOGINBAN_CURRENT_BANS_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_CURRENT_BANS_DESC"
+				/>
+
+				<field
+					name="lift_bans"
+					type="radio"
+					label="PLG_SYSTEM_LOGINBAN_LIFT_BANS_LABEL"
+					description="PLG_SYSTEM_LOGINBAN_LIFT_BANS_DESC"
+					class="btn-group btn-group-yesno"
+					default="0"
+					filter="uint"
+					>
+					<option value="1">JYES</option>
+					<option value="0">JNO</option>
+				</field>
+			</fieldset>
+		</fields>
+	</config>
+</extension>

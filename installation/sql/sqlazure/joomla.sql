@@ -898,6 +898,7 @@ INSERT INTO "#__extensions" ("extension_id", "package_id", "name", "type", "elem
 (494, 0, 'plg_captcha_recaptcha_invisible', 'plugin', 'recaptcha_invisible', 'captcha', 0, 0, 1, 0, '', '{"public_key":"","private_key":"","theme":"clean"}', '', '', 0, '1900-01-01 00:00:00', 0, 0),
 (495, 0, 'plg_privacy_consents', 'plugin', 'consents', 'privacy', 0, 1, 1, 0, '', '{}', '', '', 0, '1900-01-01 00:00:00', 0, 0),
 (496, 0, 'plg_quickicon_eos310', 'plugin', 'eos310', 'quickicon', 0, 1, 1, 0, '', '{}', '', '', 0, '1900-01-01 00:00:00', 0, 0),
+(497, 0, 'plg_system_loginban', 'plugin', 'loginban', 'system', 0, 0, 1, 0, '', '{"max_failures":"5","find_time":"10","ban_time":"30","block_scope":"login","whitelist":"","blacklist":"","lift_bans":"0"}', '', '', 0, '1900-01-01 00:00:00', 0, 0),
 (503, 0, 'beez3', 'template', 'beez3', '', 0, 1, 1, 0, '', '{"wrapperSmall":"53","wrapperLarge":"72","sitetitle":"","sitedescription":"","navposition":"center","templatecolor":"nature"}', '', '', 0, '1900-01-01 00:00:00', 0, 0),
 (504, 0, 'hathor', 'template', 'hathor', '', 1, 1, 1, 0, '', '{"showSiteName":"0","colourChoice":"0","boldText":"0"}', '', '', 0, '1900-01-01 00:00:00', 0, 0),
 (506, 0, 'protostar', 'template', 'protostar', '', 0, 1, 1, 0, '', '{"templateColor":"","logoFile":"","googleFont":"0","googleFontName":"Open+Sans","fluidContainer":"0"}', '', '', 0, '1900-01-01 00:00:00', 0, 0),
@@ -1935,6 +1936,23 @@ INSERT INTO "#__languages" ("lang_id", "lang_code", "title", "title_native", "se
 (1, 'en-GB', 'English (en-GB)', 'English (United Kingdom)', 'en', 'en_gb', '', '', '', '', 1, 1, 1);
 
 SET IDENTITY_INSERT "#__languages" OFF;
+
+--
+-- Table structure for table `#__loginban`
+--
+
+CREATE TABLE "#__loginban" (
+  "ip" nvarchar(45) NOT NULL DEFAULT '',
+  "failures" int NOT NULL DEFAULT 0,
+  "first_failure" bigint NOT NULL DEFAULT 0,
+  "banned_until" bigint NOT NULL DEFAULT 0,
+ CONSTRAINT "PK_#__loginban_ip" PRIMARY KEY CLUSTERED
+(
+  "ip" ASC
+)WITH (STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF) ON [PRIMARY]
+) ON [PRIMARY];
+
+CREATE NONCLUSTERED INDEX "idx_banned_until" ON "#__loginban" ("banned_until");
 
 --
 -- Table structure for table `#__menu`
