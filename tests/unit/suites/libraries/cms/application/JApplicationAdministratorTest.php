@@ -297,4 +297,116 @@ class JApplicationAdministratorTest extends TestCaseDatabase
 
 		$this->assertEquals(array('JWeb Body'), TestReflection::getValue($this->class, 'response')->body);
 	}
+
+	/**
+	 * Returns the response headers as name => list of values.
+	 *
+	 * @return  array
+	 */
+	protected function getHeaderValues()
+	{
+		$values = array();
+
+		foreach ($this->class->getHeaders() as $header)
+		{
+			$values[$header['name']][] = $header['value'];
+		}
+
+		return $values;
+	}
+
+	/**
+	 * The administrator sends the anti-framing and referrer headers.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @covers  JApplicationAdministrator::setSecurityHeaders
+	 */
+	public function testSetSecurityHeaders()
+	{
+		TestReflection::invoke($this->class, 'setSecurityHeaders');
+
+		$this->assertSame(
+			array(
+				'X-Frame-Options'         => array('SAMEORIGIN'),
+				'Content-Security-Policy' => array("frame-ancestors 'self'"),
+				'Referrer-Policy'         => array('strict-origin-when-cross-origin'),
+			),
+			$this->getHeaderValues()
+		);
+	}
+
+	/**
+	 * The error page is sent through toString(); it carries the headers too.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @covers  JApplicationAdministrator::toString
+	 */
+	public function testToStringAddsSecurityHeaders()
+	{
+		$this->class->setBody('Error page');
+
+		$this->assertSame('Error page', $this->class->toString());
+
+		$values = $this->getHeaderValues();
+		$this->assertSame(array('SAMEORIGIN'), $values['X-Frame-Options']);
+		$this->assertSame(array("frame-ancestors 'self'"), $values['Content-Security-Policy']);
+	}
+
+	/**
+	 * A header an extension already set, in any letter case, is kept and not sent twice.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @covers  JApplicationAdministrator::setSecurityHeaders
+	 */
+	public function testSetSecurityHeadersKeepsHeadersSetByExtensions()
+	{
+		$this->class->setHeader('x-frame-options', 'DENY');
+		$this->class->setHeader('Content-Security-Policy', "default-src 'self'");
+
+		TestReflection::invoke($this->class, 'setSecurityHeaders');
+
+		$this->assertSame(
+			array(
+				'x-frame-options'         => array('DENY'),
+				'Content-Security-Policy' => array("default-src 'self'"),
+				'Referrer-Policy'         => array('strict-origin-when-cross-origin'),
+			),
+			$this->getHeaderValues()
+		);
+	}
+
+	/**
+	 * A header an extension sent with PHP's header() is not replaced.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 * @covers  JApplicationAdministrator::setSecurityHeaders
+	 */
+	public function testSetSecurityHeadersKeepsHeadersSentWithPhp()
+	{
+		$config = new Registry;
+		$config->set('session', false);
+
+		$app = new class($this->getMockInput(), $config) extends JApplicationAdministrator
+		{
+			protected function getHeadersSentByPhp()
+			{
+				return array("content-security-policy: default-src 'none'", 'X-Frame-Options: DENY', 'Set-Cookie: a=b');
+			}
+		};
+
+		TestReflection::invoke($app, 'setSecurityHeaders');
+
+		$this->assertSame(
+			array(array('name' => 'Referrer-Policy', 'value' => 'strict-origin-when-cross-origin')),
+			$app->getHeaders()
+		);
+	}
 }

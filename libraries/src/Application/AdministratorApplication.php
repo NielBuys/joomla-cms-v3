@@ -164,6 +164,90 @@ class AdministratorApplication extends CMSApplication
 	}
 
 	/**
+	 * Method to send the application response to the client.  All headers will be sent prior to the main
+	 * application output data.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	protected function respond()
+	{
+		$this->setSecurityHeaders();
+
+		parent::respond();
+	}
+
+	/**
+	 * Sends all headers prior to returning the string. The error page is sent this way.
+	 *
+	 * @param   boolean  $compress  If true, compress the data
+	 *
+	 * @return  string
+	 *
+	 * @since   3.12.2
+	 */
+	public function toString($compress = false)
+	{
+		$this->setSecurityHeaders();
+
+		return parent::toString($compress);
+	}
+
+	/**
+	 * Adds the security headers that every administrator page should carry. They are added just
+	 * before the response is sent, so that headers set by extensions at any point come first.
+	 *
+	 * The administrator may only be shown in a frame by a page of the same site, which stops
+	 * other sites from loading it in a hidden frame and tricking a logged-in user into clicking
+	 * (clickjacking). The referrer policy keeps administrator URLs, which can carry form tokens,
+	 * from being sent to other sites in full.
+	 *
+	 * A header that an extension has already set, in any letter case, through the application or
+	 * with header(), is left as it is.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.2
+	 */
+	protected function setSecurityHeaders()
+	{
+		$headers = array(
+			'x-frame-options'         => array('X-Frame-Options', 'SAMEORIGIN'),
+			'content-security-policy' => array('Content-Security-Policy', "frame-ancestors 'self'"),
+			'referrer-policy'         => array('Referrer-Policy', 'strict-origin-when-cross-origin'),
+		);
+
+		foreach ($this->getHeaders() as $header)
+		{
+			unset($headers[strtolower($header['name'])]);
+		}
+
+		// Headers an extension sent with header() directly would be replaced when these are sent.
+		foreach ($this->getHeadersSentByPhp() as $header)
+		{
+			unset($headers[strtolower(trim(strstr($header, ':', true)))]);
+		}
+
+		foreach ($headers as $header)
+		{
+			$this->setHeader($header[0], $header[1]);
+		}
+	}
+
+	/**
+	 * The headers set with PHP's header() function so far, as "Name: value" lines.
+	 *
+	 * @return  string[]
+	 *
+	 * @since   3.12.2
+	 */
+	protected function getHeadersSentByPhp()
+	{
+		return headers_list();
+	}
+
+	/**
 	 * Return a reference to the \JRouter object.
 	 *
 	 * @param   string  $name     The name of the application.
