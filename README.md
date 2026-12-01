@@ -62,6 +62,7 @@ Updates are free!
 
 Where can you get support and help?
 ---------------------
+* Documentation: [configuration.php reference](docs/configuration.md), every setting in `configuration.php` and what it does.
 * [The Joomla! Documentation](https://docs.joomla.org/Special:MyLanguage/Main_Page).
 * [Frequently Asked Questions](https://docs.joomla.org/Special:MyLanguage/Category:FAQ) (FAQ).
 * Find the [information you need](https://docs.joomla.org/Special:MyLanguage/Start_here).
