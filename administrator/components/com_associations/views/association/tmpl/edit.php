@@ -27,7 +27,7 @@ $options = array(
 		data-hide-reference="<?php echo JText::_('COM_ASSOCIATIONS_EDIT_HIDE_REFERENCE'); ?>"><?php echo JText::_('COM_ASSOCIATIONS_EDIT_HIDE_REFERENCE'); ?>
 </button>
 
-<form action="<?php echo JRoute::_('index.php?option=com_associations&view=association&' . http_build_query($options)); ?>" method="post" name="adminForm" id="adminForm" data-associatedview="<?php echo $this->typeName; ?>">
+<form action="<?php echo JRoute::_('index.php?option=com_associations&view=association&' . http_build_query($options)); ?>" method="post" name="adminForm" id="adminForm" data-associatedview="<?php echo $this->escape($this->typeName); ?>">
 	<div class="sidebyside">
 		<div class="outer-panel" id="left-panel">
 			<div class="inner-panel">
@@ -36,7 +36,7 @@ $options = array(
 					src="<?php echo JRoute::_($this->editUri . '&task=' . $this->typeName . '.edit&id=' . (int) $this->referenceId); ?>"
 					height="400" width="400"
 					data-action="edit"
-					data-item="<?php echo $this->typeName; ?>"
+					data-item="<?php echo $this->escape($this->typeName); ?>"
 					data-id="<?php echo $this->referenceId; ?>"
 					data-title="<?php echo $this->escape($this->referenceTitle); ?>"
 					data-title-value="<?php echo $this->escape($this->referenceTitleValue); ?>"
@@ -56,7 +56,7 @@ $options = array(
 					src="<?php echo $this->defaultTargetSrc; ?>"
 					height="400" width="400"
 					data-action="<?php echo $this->targetAction; ?>"
-					data-item="<?php echo $this->typeName; ?>"
+					data-item="<?php echo $this->escape($this->typeName); ?>"
 					data-id="<?php echo $this->targetId; ?>"
 					data-title="<?php echo $this->escape($this->targetTitle); ?>"
 					data-language="<?php echo $this->targetLanguage; ?>"

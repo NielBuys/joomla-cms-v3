@@ -127,6 +127,34 @@ class AssociationsHelper extends JHelperContent
 	}
 
 	/**
+	 * Check that an item type names a type that its extension declares.
+	 *
+	 * @param   string  $itemType  The extension name and the type name joined by a dot, for example com_content.article
+	 *
+	 * @return  boolean
+	 *
+	 * @since   3.12.2
+	 */
+	public static function isSupportedItemType($itemType)
+	{
+		list($extensionName, $typeName) = array_pad(explode('.', (string) $itemType, 2), 2, '');
+
+		if (!self::hasSupport($extensionName))
+		{
+			return false;
+		}
+
+		$helper = self::getExtensionHelper($extensionName);
+
+		if ($helper === null)
+		{
+			return false;
+		}
+
+		return in_array($typeName, $helper->getItemTypes(), true);
+	}
+
+	/**
 	 * Get the extension specific helper class name
 	 *
 	 * @param   string  $extensionName  The extension name with com_
