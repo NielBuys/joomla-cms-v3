@@ -49,11 +49,22 @@ class Mail extends PHPMailer
 	{
 		parent::__construct($exceptions);
 
-		// PHPMailer reads language files as plain text, so load Joomla's translated strings over its English defaults
+		// PHPMailer reads language files as plain text, so load Joomla's translated strings over its English defaults.
+		// PHPMailer 7 keeps them in a static $language, PHPMailer 6 in a property of each object. An extension may
+		// bundle PHPMailer 6 under the same class name, and whichever copy loads first in a request is the parent
+		// class here, so both are handled.
 		$PHPMAILER_LANG = array();
 		include __DIR__ . '/language/phpmailer.lang-en_gb.php';
-		static::setLanguage('en');
-		static::$language = array_merge(static::$language, $PHPMAILER_LANG);
+		$this->setLanguage('en');
+
+		if ((new \ReflectionProperty($this, 'language'))->isStatic())
+		{
+			static::$language = array_merge(static::$language, $PHPMAILER_LANG);
+		}
+		else
+		{
+			$this->language = array_merge($this->language, $PHPMAILER_LANG);
+		}
 
 		// Configure a callback function to handle errors when $this->debug() is called
 		$this->Debugoutput = function ($message, $level)
