@@ -1,0 +1,43 @@
+Patches to the bundled MooTools 1.6.0
+=====================================
+
+MooTools 1.6.0 (January 2016) is the last MooTools release; the project is no longer maintained.
+This Joomla 3 fork ships it with the patches below. Vulnerability scanners will still report
+"MooTools 1.6.0" as affected by the CVEs listed here; this file says which of them this copy fixes.
+
+Each patch is made in both the uncompressed and the minified file. In the uncompressed files the
+security patches are marked with a "Modified by Joomla 3 fork" comment.
+
+Security fixes
+--------------
+
+CVE-2021-23432 (GHSA-x6hx-7gh3-3q98): prototype pollution through Object.merge
+  mootools-core.js, mootools-core-uncompressed.js
+  Object.merge, Object.clone and Object.append skip the key "__proto__" (also when given as a
+  String object), so merging untrusted data (for example from JSON.parse, or options passed to
+  Options.setOptions) can no longer write into Object.prototype or change an object's prototype.
+  mootools-more.js, mootools-more-uncompressed.js
+  The Hash constructor skips "__proto__" in the same way.
+
+CVE-2021-20088 (GHSA-fw45-938v-p26j): prototype pollution through String.parseQueryString
+  mootools-more.js, mootools-more-uncompressed.js
+  A key/value pair with a "__proto__" key is skipped, and only the result's own properties are
+  walked into, so keys such as "__proto__[x]" or "constructor[prototype][x]" can no longer write
+  into Object.prototype.
+
+CVE-2021-32821 (GHSL-2020-345): regular expression denial of service in the selector parser
+  mootools-core.js, mootools-core-uncompressed.js
+  The Slick.parse pattern no longer backtracks exponentially on unquoted pseudo-class arguments,
+  nor in cubic time on whitespace after "=" in an unquoted attribute value. The attribute rewrite
+  in Slick's element matching (Element.match, :not, event delegation) had the same cubic case and
+  is fixed the same way, and its result is cached, so a search with :not() does not repeat it for
+  every element. The trim at the start of Slick.parse is now linear. Slick.parse and the element
+  matching refuse selectors longer than 10,000 characters, so the parts that still take time
+  growing with the square of the length stay at about 0.15 s or less per call.
+
+Other fixes
+-----------
+
+mootools-core.js, mootools-core-uncompressed.js
+  Element.destroy() no longer leaves a storage entry behind for each destroyed element that had
+  no stored data (mootools-core issue 2845).

@@ -382,7 +382,15 @@ Array.implement('clone', function(){
 	return clone;
 });
 
+// Modified by Joomla 3 fork: CVE-2021-23432. A "__proto__" key, such as one from JSON.parse, would
+// change the target's prototype, and a deep merge would write into Object.prototype itself.
+// Object.merge, Object.clone and Object.append skip it. == also catches a String object key.
+var isProtoKey = function(key){
+	return key == '__proto__';
+};
+
 var mergeOne = function(source, key, current){
+	if (isProtoKey(key)) return source;
 	switch (typeOf(current)){
 		case 'object':
 			if (typeOf(source[key]) == 'object') Object.merge(source[key], current);
@@ -407,14 +415,14 @@ Object.extend({
 
 	clone: function(object){
 		var clone = {};
-		for (var key in object) clone[key] = cloneOf(object[key]);
+		for (var key in object) if (!isProtoKey(key)) clone[key] = cloneOf(object[key]);
 		return clone;
 	},
 
 	append: function(original){
 		for (var i = 1, l = arguments.length; i < l; i++){
 			var extended = arguments[i] || {};
-			for (var key in extended) original[key] = extended[key];
+			for (var key in extended) if (!isProtoKey(key)) original[key] = extended[key];
 		}
 		return original;
 	}
@@ -1639,7 +1647,14 @@ var parsed,
 var parse = function(expression, isReversed){
 	if (expression == null) return null;
 	if (expression.Slick === true) return expression;
-	expression = ('' + expression).replace(/^\s+|\s+$/g, '');
+	expression = '' + expression;
+	// Modified by Joomla 3 fork: CVE-2021-32821. The parse loop and the attribute part of the
+	// pattern take time that grows with the square of the length on some inputs, so a selector over
+	// 10,000 characters is refused (local.matchNode has the same limit). Real selectors are far
+	// shorter. The native trim strips the same characters as /^\s+|\s+$/g in linear time; the
+	// regex took quadratic time on a long run of inner spaces, on every call, before the cache.
+	if (expression.length > 10000) throw new Error('Slick: selector longer than 10000 characters');
+	expression = expression.trim();
 	reversed = !!isReversed;
 	var currentCache = (reversed) ? reverseCache : cache;
 	if (currentCache[expression]) return currentCache[expression];
@@ -1705,19 +1720,25 @@ __END__
 		\\s* (<unicode1>+)  (?:  \
 			\\s* ([*^$!~|]?=)  (?:  \
 				\\s* (?:\
-					([\"']?)(.*?)\\9 \
+					([\"']?)((?:(?!\\s)|(?!\\9)).*?)\\9 \
 				)\
 			)  \
 		)?  \\s*  \
 	\\](?!\\]) \n\
 	|   :+ ( <unicode>+ )(?:\
 	\\( (?:\
-		(?:([\"'])([^\\12]*)\\12)|((?:\\([^)]+\\)|[^()]*)+)\
+		(?:([\"'])([^\\12]*)\\12)|((?:\\([^)]+\\)|[^()])*)\
 	) \\)\
 	)?\
 	)"
 */
-	"^(?:\\s*(,)\\s*|\\s*(<combinator>+)\\s*|(\\s+)|(<unicode>+|\\*)|\\#(<unicode>+)|\\.(<unicode>+)|\\[\\s*(<unicode1>+)(?:\\s*([*^$!~|]?=)(?:\\s*(?:([\"']?)(.*?)\\9)))?\\s*\\](?!\\])|(:+)(<unicode>+)(?:\\((?:(?:([\"'])([^\\13]*)\\13)|((?:\\([^)]+\\)|[^()]*)+))\\))?)"
+	// Modified by Joomla 3 fork: CVE-2021-32821.
+	// - Each repeat of the unquoted pseudo-class argument takes one character or one (...) group,
+	//   never a run of characters inside another repeat, so it cannot backtrack exponentially.
+	// - An unquoted attribute value cannot start with whitespace: the \\s* before it already takes
+	//   that, and letting both match the same spaces made "[a=" + spaces + "!" take cubic time.
+	//   (?!\\9) always fails when the quote group is empty, so quoted values are unchanged.
+	"^(?:\\s*(,)\\s*|\\s*(<combinator>+)\\s*|(\\s+)|(<unicode>+|\\*)|\\#(<unicode>+)|\\.(<unicode>+)|\\[\\s*(<unicode1>+)(?:\\s*([*^$!~|]?=)(?:\\s*(?:([\"']?)((?:(?!\\s)|(?!\\9)).*?)\\9)))?\\s*\\](?!\\])|(:+)(<unicode>+)(?:\\((?:(?:([\"'])([^\\13]*)\\13)|((?:\\([^)]+\\)|[^()])*))\\))?)"
 	.replace(/<combinator>/, '[' + escapeRegExp('>+~`!@$%^&={}\\;</') + ']')
 	.replace(/<unicode>/g, '(?:[\\w\\u00a1-\\uFFFF-]|\\\\[^\\s0-9a-f])')
 	.replace(/<unicode1>/g, '(?:[:\\w\\u00a1-\\uFFFF-]|\\\\[^\\s0-9a-f])')
@@ -2408,9 +2429,16 @@ local.pushUID = function(node, tag, id, classes, attributes, pseudos){
 };
 
 local.matchNode = function(node, selector){
-	if (this.isHTMLDocument && this.nativeMatchesSelector){
+	// Modified by Joomla 3 fork: CVE-2021-32821. The same length limit as Slick.parse, because the
+	// rewrite below runs first. An unquoted value cannot start with whitespace, so the \s* before it
+	// and the value no longer match the same spaces, which took cubic time. The rewritten selector
+	// is cached: a search with :not() calls matchNode once per element.
+	if (typeof selector == 'string' && selector.length > 10000) throw new Error('Slick: selector longer than 10000 characters');
+	if (typeof selector == 'string' && this.isHTMLDocument && this.nativeMatchesSelector){
 		try {
-			return this.nativeMatchesSelector.call(node, selector.replace(/\[([^=]+)=\s*([^'"\]]+?)\s*\]/g, '[$1="$2"]'));
+			var quotedSelectors = this.quotedSelectors || (this.quotedSelectors = Object.create(null));
+			if (!(selector in quotedSelectors)) quotedSelectors[selector] = selector.replace(/\[([^=]+)=\s*([^'"\]\s][^'"\]]*?)\s*\]/g, '[$1="$2"]');
+			return this.nativeMatchesSelector.call(node, quotedSelectors[selector]);
 		} catch (matchError){}
 	}
 
