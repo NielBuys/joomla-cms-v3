@@ -84,6 +84,10 @@ class PlgEditorTinymce8Test extends TestCase
 		JFactory::$application = $this->getMockCmsApp();
 		JFactory::$session     = $this->getMockSession();
 		JFactory::$document    = new JDocumentHtml;
+
+		// The mock application's input refers to $_REQUEST, which an earlier test may have replaced
+		// with a string; the layouts read and set the option through this input.
+		JFactory::$application->input = new JInput(array());
 	}
 
 	protected function tearDown(): void
