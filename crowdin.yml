@@ -519,6 +519,12 @@ files:
   - source: /administrator/language/en-GB/en-GB.plg_editors_tinymce.sys.ini
     translation: /administrator/language/%locale%/%locale%.plg_editors_tinymce.sys.ini
     update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_editors_tinymce8.ini
+    translation: /administrator/language/%locale%/%locale%.plg_editors_tinymce8.ini
+    update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_editors_tinymce8.sys.ini
+    translation: /administrator/language/%locale%/%locale%.plg_editors_tinymce8.sys.ini
+    update_option: update_as_unapproved
   - source: /administrator/language/en-GB/en-GB.plg_extension_joomla.ini
     translation: /administrator/language/%locale%/%locale%.plg_extension_joomla.ini
     update_option: update_as_unapproved

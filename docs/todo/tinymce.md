@@ -1,6 +1,8 @@
 # Upgrade TinyMCE 4.5.12 to TinyMCE 8
 
-**Status:** planned. Independent of the PHP minimum.
+**Status:** first step done for 3.12.4: TinyMCE 8.11.1 as a separate, opt-in editor plugin
+(`tinymce8`); see "Done in 3.12.4". Making it the default, and the future of the TinyMCE 4 plugin,
+are still open. Independent of the PHP minimum.
 
 **Why:** 4.5.12 was built in July 2020. Seventeen advisories have been published since, including
 three High-severity XSS issues from June 2026: CVE-2026-47759, CVE-2026-47761 and CVE-2026-47762.
@@ -11,10 +13,18 @@ TinyMCE 8.9.2 bundles DOMPurify 3.4.11, which has three advisories fixed in 3.4.
 TinyMCE release that bundles DOMPurify 3.4.12 or later. If none exists yet, say so in the release
 notes.
 
-**Target:** the latest TinyMCE 8.x, installed in place in the existing `tinymce` editor plugin.
-This is the largest of these upgrades and needs the most testing.
+**Target:** the latest TinyMCE 8.x. It ships first as a separate editor plugin, `tinymce8`, next to
+the existing `tinymce` plugin. Once it has been used without problems, it becomes the default
+editor. This is the largest of these upgrades and needs the most testing.
 
-## Why in place, and not a second editor plugin
+## Why a separate plugin first (decided December 2026)
+
+The plan below was written for an in-place upgrade. The maintainer chose to ship TinyMCE 8 as a
+second editor first, switch to it, and make it the default once no problems are found. The text
+below explains the trade-off: every site that never switches stays on 4.5.12 and its advisories
+until the default changes, so that step should follow soon.
+
+### The original reasoning (in place)
 
 One option is to add TinyMCE 8 as a second editor and leave existing sites on 4.5.12 until each
 site owner switches. That cannot break anything, but every site that never switches stays on the
@@ -33,6 +43,71 @@ layer supports TinyMCE 4-style plugins.
 
 Whether to also keep 4.5.12 available as a fallback is decided after testing. See "Optional:
 legacy fallback" at the end.
+
+## Done in 3.12.4
+
+- **Plugin** `plugins/editors/tinymce8/` (extension id 499, installed disabled by the installation SQL
+  and `3.12.4-2026-12-05.sql`), with its own builder field and layouts
+  (`layouts/plugins/editors/tinymce8/`), language files with the prefix `PLG_TINYMCE8_`, and
+  entries in `ExtensionHelper` and `crowdin.yml`. Its default settings are the TinyMCE 4 defaults
+  with the button names translated.
+- **Library** in `media/editors/tinymce8/`: only what TinyMCE loads with `suffix: '.min'` (the
+  `.min.js`/`.min.css` files, plus the emoticons and help plugins' data files), the 61 TinyMCE 8
+  language packs from `tinymce-i18n`, `license.md` and `notices.txt`. 8.11.1 bundles DOMPurify
+  3.5.0, which is after the 3.4.12 fix.
+- **Own names everywhere**, because TinyMCE 4 and 8 both define the global `tinymce`: script options
+  `plg_editor_tinymce8`, wrapper class `js-editor-tinymce8`, `Joomla.JoomlaTinyMCE8`, field types
+  `tinymce8builder`, `tinymce8skins` and `tinymce8uploaddirs`. **The two editors cannot be used on
+  the same page.**
+- **Settings** use the TinyMCE 4 names. `translateButtons()` renames `styleselect`, `formatselect`,
+  `fontselect`, `fontsizeselect` and `template` (to `jtemplate`), and drops `spellchecker`, both
+  when the editor loads and in the builder. Skins are stored by name (`oxide`, `oxide-dark`, ...);
+  anything else gives `oxide`. `text_direction` (never read by the TinyMCE 4 plugin) is gone.
+- **Options:** `license_key: 'gpl'`, `base_url`, `browser_spellcheck`, `newline_behavior`
+  (`linebreak` for the "new lines as BR" setting) with `forced_root_block: 'p'`, `link_rel_list`,
+  `contextmenu: 'link image table'` or `false`; empty toolbars are left out (TinyMCE 8 wants a
+  string). Dropped: `theme`, `toolbar_items_size`, `gecko_spellcheck`, `force_*_newlines`,
+  `rel_list`, `templates`, the `.mce-in` style.
+- **editors-xtd buttons** are passed as data (name, text, link, size from the button options) and
+  added with `editor.ui.registry.addButton`; links open with `windowManager.openUrl`. The pages
+  close the dialog through `jModalClose`/`SqueezeBox.close` (`js/tiny-close.js`, which now checks
+  that there is an active editor).
+- **Image drag and drop:** instead of porting `jdragdrop`, TinyMCE's own `images_upload_handler`
+  posts to the same com_media endpoint (`Filedata`, `folder`) for dropped and pasted images. The
+  file name gets a unique part (TinyMCE names pasted images `mceclip0.png`, ... from 0 on every
+  page load, and com_media refuses an existing name). A failed upload keeps the image in the
+  content. Images already in the content when it loads are not uploaded: an
+  `editorUpload.addFilter` filter skips the image sources present at `init` (TinyMCE 8 has no
+  `images_dataimg_filter`). An image whose upload failed is not sent again on later changes, even
+  after a passing network error, until the page is loaded again; it stays in the content as a data
+  URI. Pasting an image with exactly the same bytes as one already
+  in the loaded content reuses that image, so it is not uploaded either. The upload URL carries the
+  form token, not the session id.
+- **Templates:** a small `jtemplate` toolbar button (`js/plugins/jtemplate/`) lists the files in
+  `templates/` (titles from `PLG_TINYMCE8_TEMPLATE_*`) and inserts the chosen one. The `help`
+  plugin is loaded when the Help menu is on. The language packs' `LICENSE.md` and `NOTICE.md` from
+  `tinymce-i18n` are in `langs/`.
+- **Builder:** draws the buttons with the TinyMCE 8 SVG icon pack (each known button has an `icon`)
+  and its own styles, not the TinyMCE 4 skin.
+- **Tests:** `tests/unit/suites/plugins/editors/tinymce8/PlgEditorTinymce8Test.php`.
+- **Minified scripts** (`tinymce8.min.js`, `tiny-close.min.js`, `plugins/jtemplate/plugin.min.js`)
+  were made with terser 5; there is no build script.
+
+**Differences from the workflow below:** the compatibility layer for TinyMCE 4 plugins (step 5) is
+not done, so TinyMCE 4 plugins under "Custom Plugin" do not work in `tinymce8`. `tabfocus` was
+removed in TinyMCE 6, not merged into the core. The `tinymce-i18n` language files use the same
+hyphenated names as before (`pt-BR`), so no file name mapping is needed. There is no Afrikaans file
+for TinyMCE 8, so `af-ZA` users get English.
+
+**Still open, smaller:** the upload URL is absolute (`JUri::base()`); when `$live_site` or the
+scheme or host differs from the address the user typed, the request is cross-origin, the session
+cookie is not sent and the upload fails, so a root-relative URL (`JUri::base(true)`) would be
+safer. com_media error messages that contain HTML (`<br />`) are shown as text.
+
+**Still open:** test on real sites (fresh install and update, both templates, the editor buttons,
+content round trip, drag and drop); then make `tinymce8` the default editor; then decide what
+happens to the `tinymce` plugin (upgrade it in place as below, or keep it as the legacy fallback
+described at the end).
 
 ## Licence
 
