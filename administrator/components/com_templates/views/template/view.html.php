@@ -115,6 +115,13 @@ class TemplatesViewTemplate extends JViewLegacy
 		{
 			$this->form   = $this->get('Form');
 			$this->form->setFieldAttribute('source', 'syntax', $ext);
+
+			// A user who chose CodeMirror 6 as their editor gets it here too, while it is enabled.
+			if (JFactory::getUser()->getParam('editor', JFactory::getConfig()->get('editor')) === 'codemirror6')
+			{
+				$this->form->setFieldAttribute('source', 'editor', 'codemirror6|codemirror|none');
+			}
+
 			$this->source = $this->get('Source');
 			$this->type   = 'file';
 		}
