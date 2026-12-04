@@ -3671,8 +3671,10 @@ var get = function(uid){
 };
 
 var clean = function(item){
-	var uid = item.uniqueNumber;
 	if (item.removeEvents) item.removeEvents();
+	// Read the uid after removeEvents, whose retrieve('events') can assign one and allocate storage,
+	// and before clearAttributes, which also removes the uniqueNumber property in old IE.
+	var uid = item.uniqueNumber;
 	if (item.clearAttributes) item.clearAttributes();
 	if (uid != null){
 		delete collected[uid];
