@@ -45,6 +45,9 @@ class PlgEditorCodemirror6Test extends TestCase
 		JFactory::$language    = $this->getMockLanguage();
 		JFactory::$application = $this->getMockCmsApp();
 		JFactory::$document    = new JDocumentHtml;
+
+		// JHtml loads jQuery once per request; an earlier test may already have loaded it into another document.
+		TestReflection::setValue('JHtmlJquery', 'loaded', array());
 	}
 
 	protected function tearDown(): void
