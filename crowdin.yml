@@ -501,6 +501,12 @@ files:
   - source: /administrator/language/en-GB/en-GB.plg_editors_codemirror.sys.ini
     translation: /administrator/language/%locale%/%locale%.plg_editors_codemirror.sys.ini
     update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_editors_codemirror6.ini
+    translation: /administrator/language/%locale%/%locale%.plg_editors_codemirror6.ini
+    update_option: update_as_unapproved
+  - source: /administrator/language/en-GB/en-GB.plg_editors_codemirror6.sys.ini
+    translation: /administrator/language/%locale%/%locale%.plg_editors_codemirror6.sys.ini
+    update_option: update_as_unapproved
   - source: /administrator/language/en-GB/en-GB.plg_editors_none.ini
     translation: /administrator/language/%locale%/%locale%.plg_editors_none.ini
     update_option: update_as_unapproved

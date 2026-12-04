@@ -160,6 +160,7 @@ class ExtensionHelper
 
 		// Core plugin extensions - editors
 		array('plugin', 'codemirror', 'editors', 0),
+		array('plugin', 'codemirror6', 'editors', 0),
 		array('plugin', 'none', 'editors', 0),
 		array('plugin', 'tinymce', 'editors', 0),
 

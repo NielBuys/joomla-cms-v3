@@ -1,6 +1,7 @@
 # Upgrade CodeMirror 5.60.0 to the latest
 
-**Status:** Stage 1 done (5.65.21). Stage 2 planned. Independent of the PHP minimum.
+**Status:** Stage 1 done (5.65.21). Stage 2 done: the opt-in `codemirror6` editor plugin. Independent of
+the PHP minimum.
 
 **Why:** 5.60.0 is from March 2021. Version 5 is in maintenance mode, and its latest release is
 5.65.x (5.65.21 was out by February 2026; check for newer). CodeMirror 6 is the current major
@@ -118,6 +119,33 @@ Only start this once Stage 1 has shipped.
    database driver. Add an update SQL file that installs it, disabled, on existing sites.
 6. **Do not change anyone's default editor.** Site owners turn it on in Global Configuration →
    Default Editor, or per user.
+
+**Done for 3.12.4** (built with the stage 1 code, before stage 1 shipped):
+
+- **Plugin:** `plugins/editors/codemirror6/` (extension id 498 in the installation SQL), with
+  `en-GB.plg_editors_codemirror6.ini`/`.sys.ini`, `crowdin.yml` entries, `ExtensionHelper` and
+  `3.12.4-2026-12-04.sql` for each database driver. Installed disabled.
+- **Build:** `build/codemirror6/` (`npm ci && npm run build`) writes
+  `media/editors/codemirror6/js/codemirror.js` and `.min.js` (one IIFE defining
+  `window.JoomlaCodeMirror6`) and `media/editors/codemirror6/LICENSES.txt` (every bundled package
+  with its licence; all MIT). Besides the packages above it includes `lang-less`, the legacy
+  `properties` mode for `.ini` files, and `theme-one-dark`. `build.mjs` sets esbuild's
+  `ignoreAnnotations`: `@replit/codemirror-emacs` registers its key bindings in calls marked
+  `/*@__PURE__*/` and declares `"sideEffects": false`, so a normal build drops every emacs binding.
+- **Joomla wrapper:** `media/editors/codemirror6/js/codemirror6.js` turns each
+  `textarea.codemirror6-source` into an editor, keeps the textarea in step, and creates and removes
+  editors with subform rows. The build makes its `.min.js`.
+- **Settings:** the same names as the CM5 plugin, minus `scrollbarStyle`, `matchTags`, `basePath`
+  and `modePath` (no CM6 equivalent). The theme is Light or Dark (One Dark); a CM5 theme name copied
+  across uses Dark if the CM5 theme has a dark background (the list is in `codemirror6.php`).
+  `sublime` falls back to the default key bindings.
+- **Template manager:** it still asks for `codemirror|none`, except for a user whose own editor
+  (or the site default) is `codemirror6`; they get `codemirror6|codemirror|none`, so CodeMirror 6
+  while it is enabled.
+- **Tests:** `tests/unit/suites/plugins/editors/codemirror6/PlgEditorCodemirror6Test.php`.
+- **Open, for later:** the bundle adds about 915 KB (minified) to every page with the editor; the
+  vim and emacs key maps and the less common languages could be loaded only when used. Fonts other
+  than the browser default load from Google Fonts, as in the CM5 plugin.
 
 ### Stage 2 testing
 
