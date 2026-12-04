@@ -1,6 +1,8 @@
 # MooTools 1.6.0: status and mitigation
 
-**Status:** planned. Independent of the PHP minimum.
+**Status:** the three advisories are patched in the bundled copy (plan steps 1, 2 and the patch
+list in step 5). Steps 3 and 4 and the release note are still open. Independent of the PHP
+minimum.
 
 ## Current state
 
@@ -16,20 +18,23 @@ there is no newer version to upgrade to.
 
 ## Known advisories
 
-Both advisories affect every MooTools version, including 1.6.0. Neither has a fixed release, and
-neither will get one.
+All three advisories affect every MooTools version, including 1.6.0. None has a fixed release, and
+none will get one. The fork's patches are listed in `media/system/js/SECURITY-PATCHES.txt`.
 
 | Advisory | Problem | Severity | Upstream status |
 |---|---|---|---|
 | [CVE-2021-23432](https://osv.dev/vulnerability/CVE-2021-23432) (GHSA-x6hx-7gh3-3q98, [Snyk](https://security.snyk.io/vuln/SNYK-JS-MOOTOOLS-1325536)) | Prototype pollution: untrusted input passed to `Object.merge()` can add properties to `Object.prototype` | Rated differently by different databases, from 5.4 Medium to 9.8 Critical | No fix |
+| [CVE-2021-20088](https://osv.dev/vulnerability/CVE-2021-20088) (GHSA-fw45-938v-p26j) | Prototype pollution in MooTools More: `String.parseQueryString()` with keys such as `__proto__[x]` or `constructor[prototype][x]` writes into `Object.prototype` | High (GitHub) | No fix |
 | [CVE-2021-32821](https://osv.dev/vulnerability/CVE-2021-32821) ([GHSL-2020-345](https://securitylab.github.com/advisories/GHSL-2020-345-redos-mootools)) | Regular expression denial of service (ReDoS) in the CSS selector parser (`Slick.parse`): a crafted selector string can freeze the browser tab | 7.5 High (NVD) | Declared "wontfix" by the maintainer in May 2021 |
 
-Both are client-side. They run in the browser of whoever views the page, not on the server.
+All three are client-side. They run in the browser of whoever views the page, not on the server.
 
 Whether a site is affected depends on whether untrusted data reaches these code paths:
 
 - **CVE-2021-23432** needs data from the page or a request to be merged into an object with
   `Object.merge()`, or with `Options.setOptions()`, which uses it.
+- **CVE-2021-20088** needs an attacker-controlled query string, such as `location.search`, to be
+  passed to `String.parseQueryString()`, or to the More `URI` class, which uses it.
 - **CVE-2021-32821** needs an attacker-controlled string to be used as a CSS selector, for example
   in `$$()`, `document.getElements()` or `Element.getElement()`.
 
@@ -63,19 +68,39 @@ Third-party extensions and templates also load MooTools, through the same helper
 Removing MooTools would break every extension and template that still uses it, so it stays. The
 plan is to make the bundled copy safe and to stop core loading it where it isn't needed.
 
-1. **Guard `Object.merge()` against prototype pollution** (CVE-2021-23432).
-   - In `mootools-core-uncompressed.js`, change the internal merge helper so it skips the keys
-     `__proto__`, `constructor` and `prototype`, the same way lodash and jQuery fixed their
-     versions of this bug.
-   - Rebuild the minified file. Mark the change `Modified by Joomla 3 fork: CVE-2021-23432`.
-   - Check `Object.append()`, `Object.clone()` and `Hash` for the same pattern.
-2. **Make the selector parser safe** (CVE-2021-32821).
-   - In the Slick parser inside `mootools-core-uncompressed.js`, rewrite the regular expression that
-     matches pseudo-class arguments so it cannot backtrack catastrophically. Use the GHSL-2020-345
-     test case.
-   - As a second guard, make `Slick.parse()` reject selector strings above a fixed length, for
-     example 1,000 characters. Real selectors are far shorter.
-   - Mark the change `Modified by Joomla 3 fork: CVE-2021-32821`.
+1. **DONE: guard against prototype pollution** (CVE-2021-23432 and CVE-2021-20088).
+   - `Object.merge()`, `Object.clone()`, `Object.append()` and the More `Hash` constructor skip
+     the key `__proto__`, as jQuery's `extend()` does. `constructor` and `prototype` need no guard
+     there: `merge` only walks into values of type `object`, and a constructor is a function.
+   - `String.parseQueryString()` in More is different: it walks any existing value, so
+     `constructor[prototype][x]` reached `Object.prototype` through `Object`. It now skips a pair
+     with a `__proto__` key and walks only the result's own properties.
+   - There is no build tool for the minified files: the same changes are made by hand there.
+2. **DONE: make the selector parser safe** (CVE-2021-32821).
+   - The unquoted pseudo-class argument `((?:\([^)]+\)|[^()]*)+)` (a `*` inside a `+`) became
+     `((?:\([^)]+\)|[^()])*)`. It matches the same strings (checked against the old pattern on
+     300,000 random inputs) and is linear.
+   - Upstream pull request mootools/mootools-core#2843 is not used: it makes quotes required in
+     attribute values, so `[type=text]` stops parsing, and `":a(" + "a" * n + "("` is still
+     exponential with it.
+   - The attribute value `(.*?)` became `((?:(?!\s)|(?!\9)).*?)`: an unquoted value cannot start
+     with whitespace. Before, the `\s*` before the value, the value and the `\s*` after it could all
+     match the same spaces, so `"[a=" + spaces + "!"` took cubic time (1.4 s at 3,000
+     characters). `local.matchNode` rewrites `[a=b]` to `[a="b"]` with a regex that had the same
+     case, and got the same fix. Both match exactly as before (1,000,000 random inputs), except
+     that matchNode no longer rewrites a whitespace-only value and lets `Slick.parse()` handle it.
+   - A search with `:not(X)` calls matchNode for every element, so per-call costs multiply. The
+     matchNode rewrite is cached per selector, and the trim at the start of `Slick.parse()`, which
+     runs before its cache lookup, uses the native `trim()` (same characters, linear) instead of
+     `/^\s+|\s+$/g`, which was quadratic on long runs of inner spaces. At 10,000 characters on
+     1,000 elements, the backtracking shapes found take at most about 0.25 s. (`:not()` with 1,400
+     attribute tests took 0.33 s on 1,000 elements: that is ordinary work, linear in both.)
+   - `Slick.parse()` and `local.matchNode` throw for selectors over 10,000 characters. The parse
+     loop and the attribute part still take time that grows with the square of the length for some
+     inputs (60,000 characters of `[a='x] ` took 0.75 s); at 10,000 the worst measured case is
+     about 0.15 s per call. Throwing, not returning null, because matchNode treats a null parse as
+     "matches everything". 1,000 was considered, but long generated selectors, such as lists of
+     ids, can exceed it.
 3. **Audit core's own MooTools-based scripts** in `media/system/js/` for untrusted data reaching
    the functions above.
    - If you find a path that can be exploited, report it privately as described in
@@ -89,18 +114,35 @@ plan is to make the bundled copy safe and to stop core loading it where it isn't
      MooTools.
    - Keep the installer's call. It exists for third-party install scripts.
 5. **Tell people about it.**
-   - Add a `media/system/js/SECURITY-PATCHES.txt` listing both patches. Scanners will keep
+   - DONE: `media/system/js/SECURITY-PATCHES.txt` lists the patches. Scanners will keep
      reporting "MooTools 1.6.0" as vulnerable, so this lets anyone check what the copy contains.
    - Add a release-note entry. Recommend that extension developers move from MooTools to jQuery or
      plain JavaScript.
 
 ## Testing
 
-**Advisory test cases.** Add them as Jasmine tests under `tests/javascript/`:
+**Advisory test cases.** `tests/javascript/mootools/spec.js` (Jasmine) covers the three
+advisories and the behaviour that must not change. The Karma setup in `tests/javascript/` is
+not run in CI and its packages are old, so run the spec in a browser against the minified and the
+uncompressed files. On the unpatched files the advisory tests must fail and the "still ..." tests
+must pass (run a "still ..." test on its own there: the polluting tests before it can break the
+page). Leave out the timing tests there, because the old patterns never finish on them.
 
-- `Object.merge({}, JSON.parse('{"__proto__": {"polluted": 1}}'))` must leave
-  `({}).polluted` undefined.
-- `Slick.parse(":a(" + "'".repeat(50000))` must return or throw within a few milliseconds.
+**Open, smaller hardening (next release):**
+
+- `Object.map`, `Object.filter`, `Object.subset` and `Element.store` still let a JSON `__proto__`
+  key set the prototype of the new local object they build. Built-in prototypes are not touched.
+- `:not(X)` where the native matcher refuses X (for example a Slick-only pseudo) and X has a
+  combinator: `local.matchNode` runs a full document search for every element the outer search
+  checks, once per comma-separated part. `$$('span:not(' + 'div span:z,'.repeat(200) + 'div
+  span:y)')` took 16 s on 1,000 elements. The nested search also resets `found` and `uniques` of
+  the outer search, so such searches return wrong results. Fix: memoise the nested result per
+  parsed selector during one outer search and save and restore the search state, or refuse
+  non-simple expressions inside `:not()` when the native matcher cannot take them. Not a
+  backtracking issue, and pre-existing.
+- The Slick parse caches are plain objects, so `Slick.parse('constructor')` returns `Object` and
+  `'__proto__'` resets the cache's prototype. Use `Object.create(null)` or a `hasOwnProperty`
+  check.
 
 **Existing behaviour.** These must work as before:
 
@@ -114,6 +156,6 @@ plan is to make the bundled copy safe and to stop core loading it where it isn't
 
 ## Done when
 
-- Both advisories are mitigated in the bundled copy, with tests and a patch list.
+- DONE: the three advisories are mitigated in the bundled copy, with tests and a patch list.
 - Core pages that no longer need MooTools don't load it.
 - Extensions that still use MooTools keep working.

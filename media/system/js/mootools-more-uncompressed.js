@@ -3126,6 +3126,9 @@ String.implement({
 			object = {};
 		if (!vars.length) return object;
 
+		// Modified by Joomla 3 fork: CVE-2021-20088. A pair with a "__proto__" key is skipped, and only
+		// the result's own properties are walked into, so keys such as "__proto__[x]" or
+		// "constructor[prototype][x]" cannot reach Object.prototype.
 		vars.each(function(val){
 			var index = val.indexOf('=') + 1,
 				value = index ? val.substr(index) : '',
@@ -3133,9 +3136,10 @@ String.implement({
 				obj = object;
 			if (!keys) return;
 			if (decodeValues) value = decodeComponent(value);
+			if (decodeKeys) keys = keys.map(decodeComponent);
+			if (keys.contains('__proto__')) return;
 			keys.each(function(key, i){
-				if (decodeKeys) key = decodeComponent(key);
-				var current = obj[key];
+				var current = Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined;
 
 				if (i < keys.length - 1) obj = obj[key] = current || {};
 				else if (typeOf(current) == 'array') current.push(value);
@@ -13554,7 +13558,8 @@ if (this.Hash) return;
 
 var Hash = this.Hash = new Type('Hash', function(object){
 	if (typeOf(object) == 'hash') object = Object.clone(object.getClean());
-	for (var key in object) this[key] = object[key];
+	// Modified by Joomla 3 fork: CVE-2021-23432. A "__proto__" key would replace the hash's prototype.
+	for (var key in object) if (key !== '__proto__') this[key] = object[key];
 	return this;
 });
 

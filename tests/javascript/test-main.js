@@ -50,6 +50,9 @@ require.config({
 		},
 		'libs/fields/calendar': {
 			deps: ['calLang', 'calDate']
+		},
+		'libs/mootools-more': {
+			deps: ['libs/mootools-core']
 		}
 	},
 
