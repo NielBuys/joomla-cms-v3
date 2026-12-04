@@ -1,13 +1,16 @@
 # Upgrade CodeMirror 5.60.0 to the latest
 
-**Status:** planned. Independent of the PHP minimum.
+**Status:** Stage 1 done (5.65.21). Stage 2 planned. Independent of the PHP minimum.
 
-**Why:** 5.60.0 is from January 2021. Version 5 is in maintenance mode, and its latest release is
+**Why:** 5.60.0 is from March 2021. Version 5 is in maintenance mode, and its latest release is
 5.65.x (5.65.21 was out by February 2026; check for newer). CodeMirror 6 is the current major
 version. It is a complete rewrite with a different API, distributed as ES modules only.
 
 No open advisories affect 5.60.0. The last known one, CVE-2020-7760 (a ReDoS in the JavaScript
-mode), was fixed in 5.58.2. This upgrade is maintenance, not an urgent security fix.
+mode), was fixed in 5.58.2. This upgrade is maintenance, not an urgent security fix. 5.65.x does
+bring smaller fixes: an exponential regex in the YAML mode (5.65.15), an endless loop in the Crystal
+mode (5.65.17), bidi override characters shown as special characters (5.65.8), and the search
+addon no longer using innerHTML (5.62.1).
 
 **Plan:** two stages.
 
@@ -17,29 +20,35 @@ mode), was fixed in 5.58.2. This upgrade is maintenance, not an urgent security 
 | 2 | CodeMirror 6 as a new, separate editor plugin, opt-in | Full: the existing `codemirror` plugin stays on 5.x |
 
 Stage 2 is not done in place because extensions use the CodeMirror 5 API directly. They call
-`CodeMirror.fromTextArea`, use `Joomla.editors.instances[id].instance` as a CM5 editor, or load
-modes from `media/editors/codemirror/mode/`. CodeMirror 6 has none of these.
+`CodeMirror.fromTextArea`, use `Joomla.editors.instances[id]` (which is the CM5 editor itself)
+as a CM5 editor, or load modes from `media/editors/codemirror/mode/`. CodeMirror 6 has none of
+these.
 
 ## Where it lives
 
 - **Library:** `media/editors/codemirror/`, with folders `lib/`, `addon/`, `mode/`, `keymap/` and
   `theme/`, plus `LICENSE`.
-- **Addons bundle:** `lib/addons.js` (and `.min.js`, `.css`, `.min.css`) concatenates 18 addon
-  files. It is loaded by `plugins/editors/codemirror/layouts/editors/codemirror/init.php`. There
-  is no build script in this repository, so the bundle is rebuilt by hand.
+- **Addons bundle:** `lib/addons.js` (and `.min.js`, `.css`, `.min.css`) joins 18 addon files
+  and `mode/meta.js`, with one newline between them. The header comment of `lib/addons.js` lists
+  the files in order. It is loaded by
+  `plugins/editors/codemirror/layouts/editors/codemirror/init.php`. There is no build script in
+  this repository, so the bundle is rebuilt by hand.
+- **Minified files:** every `.js` has a `.min.js`, except `addon/runmode/runmode.node.js`;
+  `mode/asn.1/asn.1.js` is minified to `mode/asn.1/asn.min.js`. The CSS files under `addon/`,
+  `lib/` and `mode/` have a `.min.css`; the themes do not. 5.65.21 made them with terser 5 and
+  clean-css 5, keeping the CodeMirror copyright and licence lines.
 - **Plugin:** `plugins/editors/codemirror/`. It holds `codemirror.php`, which reads the `theme`,
-  `keyMap`, `vimKeyBinding` and `basePath` parameters; `codemirror.xml`, whose `<version>` is
-  5.60.0 and which lists the selectable themes; `fonts.json`; and the layouts.
+  `keyMap`, `vimKeyBinding` and `basePath` parameters; `codemirror.xml`, whose `<version>` is the
+  CodeMirror version and whose `theme` field lists the files in `theme/`; `fonts.json`; and the
+  layouts.
 
 ## Stage 1: 5.60.0 → 5.65.x
 
 1. **Download the release.** Get the latest 5.65.x from https://github.com/codemirror/codemirror5
    (or `npm pack codemirror@5`). Unpack it into a new, empty folder outside the repository. Read
    `CHANGELOG.md` from 5.60.0 onwards.
-2. **Work out the addon list.** Read the 18 file headers in the current `lib/addons.js`. Each
-   section starts with the CodeMirror copyright line, followed by the addon's UMD wrapper. Write
-   the addon list (paths under `addon/`) into a comment at the top of the file, so the next
-   upgrade does not have to work it out again.
+2. **Take the file list** from the header comment of `lib/addons.js`: 18 addons and
+   `mode/meta.js`, in order. Check it against the new release (every file must still exist).
 3. **Copy the files** over the old ones:
    - `lib/codemirror.js` and `lib/codemirror.css`
    - all of `addon/`, `mode/`, `keymap/` and `theme/`
@@ -51,10 +60,23 @@ modes from `media/editors/codemirror/mode/`. CodeMirror 6 has none of these.
      files. Keep the license header.
 5. **Find what 5.65.x dropped.** Diff the folder listings between the old and new versions.
    - Removed modes, themes or addons go into `com_admin/script.php` for deletion.
-   - New themes are added to the `theme` list in `codemirror.xml`.
+   - New themes need no change: the `theme` field in `codemirror.xml` lists the files in `theme/`.
    - If a theme was removed, keep the old CSS file. A site may have it selected, and deleting it
      would break that site.
 6. **Update the plugin.** Set `<version>` in `codemirror.xml` to the new version.
+
+**Done in 5.65.21:** the fork's copy was exactly upstream 5.60.0 (no local changes), and
+rebuilding the 5.60.0 bundle from the list above gave the shipped files byte for byte. 5.65.21
+removed nothing and added the themes `abbott` and `juejin`; the changelog since 5.60.0 has no
+breaking changes. Worth knowing: 5.65.7 replaced `keymap/vim.js` with the replit/codemirror-vim
+code, and `lib/codemirror.css` dropped `.cm-fat-cursor-mark` and `.cm-animate-fat-cursor` and
+gives `.CodeMirror-scroll` `z-index: 0` (nothing in the fork uses them). Upstream
+`keymap/vim.js` has three stray CRLF line endings; git stores them as LF.
+
+Open: the modes `dockerfile`, `factor`, `nsis`, `rpm`, `rust` and `wast` need
+`addon/mode/simple.js`, which the bundle does not include, so they fail to load (as in 5.60.0).
+None of them is a file type the template manager edits by default (its `source_formats` setting
+can add more).
 
 ### Stage 1 testing
 
