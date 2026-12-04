@@ -32,7 +32,7 @@ depend on it. The JavaScript library upgrades do not, so they can be done in par
 | symfony/yaml | 2.8.52 | CVE-2026-45304, CVE-2026-45305, CVE-2026-45133 and CVE-2026-109413: parser denial of service | [symfony-yaml.md](symfony-yaml.md) | Done for 3.12: 7.4.22 |
 | PHP 8.4 deprecations | 234 implicitly nullable parameters in 102 core files | A deprecation each time those classes load, including every form validation | [implicit-nullable.md](implicit-nullable.md) | `?Type $x = null` everywhere, for `3.10-dev` and `3.12-dev` |
 | CodeMirror | 5.60.0 | Old 5.x release; CodeMirror 6 is the current major version | [codemirror.md](codemirror.md) | Done for 3.12: 5.65.21, and CodeMirror 6 as an optional editor (`codemirror6`) |
-| TinyMCE | 4.5.12 | 17 advisories, including three High-severity XSS issues from June 2026 | [tinymce.md](tinymce.md) | TinyMCE 8.x, replacing 4.5.12 in the existing editor plugin |
+| TinyMCE | 4.5.12 | 17 advisories, including three High-severity XSS issues from June 2026 | [tinymce.md](tinymce.md) | 3.12.4: TinyMCE 8.11.1 as a separate, opt-in editor (`tinymce8`). Next: make it the default |
 | Bootstrap (JavaScript) | 2.3.2 | Six XSS advisories with no 2.x fix upstream | [bootstrap.md](bootstrap.md) | Fixes patched into 2.3.2 |
 | jQuery and jQuery Migrate | 1.12.4 (Joomla-patched) and 1.4.1 | A hand-patched 2016 build that scanners flag as vulnerable | [jquery.md](jquery.md) | jQuery 3.x with Migrate 3.x, and jQuery 4 as an option |
 | MooTools Core and More | 1.6.0, the last release | CVE-2021-23432 (prototype pollution) and CVE-2021-32821 (ReDoS); no fix upstream, project abandoned | [mootools.md](mootools.md) | Fixes patched into 1.6.0, and less MooTools loading in core |
