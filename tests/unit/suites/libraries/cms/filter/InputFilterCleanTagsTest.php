@@ -307,15 +307,21 @@ class InputFilterCleanTagsTest extends TestCasePhpunit
 		$small = $this->payload($before, $snippet, $after, 25000);
 		$large = $this->payload($before, $snippet, $after, 100000);
 
-		// Warm up, then take the faster of two runs to reduce the noise of a busy machine
+		// Warm up, then take the fastest of five runs to reduce the noise of a busy machine
 		$this->filterPayload($small, $mode);
-		list($smallTime)  = $this->filterPayload($small, $mode);
-		list($smallTime2) = $this->filterPayload($small, $mode);
-		list($largeTime, $largeOutput)   = $this->filterPayload($large, $mode);
-		list($largeTime2)                = $this->filterPayload($large, $mode);
+		$smallTime = INF;
+		$largeTime = INF;
 
-		$smallTime = max(0.01, min($smallTime, $smallTime2));
-		$largeTime = min($largeTime, $largeTime2);
+		for ($run = 0; $run < 5; $run++)
+		{
+			list($time) = $this->filterPayload($small, $mode);
+			$smallTime  = min($smallTime, $time);
+
+			list($time, $largeOutput) = $this->filterPayload($large, $mode);
+			$largeTime = min($largeTime, $time);
+		}
+
+		$smallTime = max(0.01, $smallTime);
 
 		$this->assertLessThan(
 			8.0,

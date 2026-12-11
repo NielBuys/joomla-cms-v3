@@ -133,11 +133,15 @@ class JGithubPackageGistsTest extends TestCasePhpunit
 		$returnData->code = 201;
 		$returnData->body = $this->sampleString;
 
+		// The stub's line ending depends on how the files were checked out, so the request carries its content as read
+		$content = file_get_contents(JPATH_TEST_STUBS . '/gittest');
+		$this->assertStringStartsWith('GistContent', $content);
+
 		// Build the request data.
 		$data = json_encode(
 			array(
 				'files' => array(
-					'gittest' => array('content' => 'GistContent' . "\n")
+					'gittest' => array('content' => $content)
 				),
 				'public' => true,
 				'description' => 'This is a gist'
