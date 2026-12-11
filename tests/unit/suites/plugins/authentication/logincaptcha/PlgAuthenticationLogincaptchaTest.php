@@ -982,4 +982,70 @@ class PlgAuthenticationLogincaptchaTest extends TestCaseDatabase
 
 		$this->assertSame(!$counted, TestReflection::invoke($loginban, 'isCaptchaRefusal', (array) $response));
 	}
+
+	/**
+	 * Tests that a failed password check of an existing account fires onUserPasswordCheckFailure with the account id
+	 * and the password, and that nothing else does: a right password, an unknown user, an empty password, a wrong
+	 * CAPTCHA answer, a login refused before the password check because the CAPTCHA was not shown, or a failed
+	 * two factor check after the right password.
+	 *
+	 * @return  void
+	 *
+	 * @since   3.12.5
+	 */
+	public function testPasswordCheckFailureEvent()
+	{
+		$events = array();
+		JEventDispatcher::getInstance()->register(
+			'onUserPasswordCheckFailure',
+			function ($userId, $password) use (&$events)
+			{
+				$events[] = array($userId, $password);
+			}
+		);
+		$solved = array('captcha_answer' => 'ok', 'logincaptcha_shown' => '1');
+
+		$response = $this->login('publisher', 'wrong', $solved);
+		$this->assertSame(JText::_('JGLOBAL_AUTH_INVALID_PASS'), $response->error_message);
+		$this->assertSame(array(array(43, 'wrong')), $events, 'A wrong password of an existing account');
+		$events = array();
+
+		$response = $this->login('publisher', 'Test-Pass-1', $solved);
+		$this->assertSame(JAuthentication::STATUS_SUCCESS, $response->status, $response->error_message);
+		$this->assertSame(array(), $events, 'Not for the right password');
+
+		$response = $this->login('nobody', 'wrong', $solved);
+		$this->assertSame(JText::_('JGLOBAL_AUTH_NO_USER'), $response->error_message);
+		$this->assertSame(array(), $events, 'Not for an unknown user');
+
+		$response = $this->login('publisher', '', $solved);
+		$this->assertSame(JText::_('JGLOBAL_AUTH_EMPTY_PASS_NOT_ALLOWED'), $response->error_message);
+		$this->assertSame(array(), $events, 'Not for an empty password');
+
+		$response = $this->login('publisher', 'wrong', array('captcha_answer' => 'wrong', 'logincaptcha_shown' => '1'));
+		$this->assertSame(JText::_('PLG_LOGINCAPTCHA_CAPTCHA_FAILED'), $response->error_message);
+		$this->assertSame(array(), $events, 'Not for a wrong CAPTCHA answer');
+
+		$this->cookies['plg_logincaptcha_site'] = $this->buildCookie($this->getPlugin(), 'site', array(42 => time() + 100));
+		$response = $this->login('publisher', 'wrong', array('logincaptcha_shown' => '0'));
+		$this->assertSame(JText::_('PLG_LOGINCAPTCHA_CAPTCHA_REQUIRED'), $response->error_message);
+		$this->assertSame(array(), $events, 'Not for a login refused before the password check');
+		unset($this->cookies['plg_logincaptcha_site']);
+
+		// A right password with a failed two factor check
+		$this->installApplication('site', $solved + array('username' => 'publisher'));
+		$subject = new JEventDispatcher;
+		$config  = array('name' => 'logincaptcha', 'type' => 'authentication', 'params' => new Registry(array('DisableCaptchaSetCookie' => 1)));
+		$plugin  = new class ($subject, $config) extends PlgAuthenticationLogincaptcha {
+			protected function checkTwoFactor($credentials, $options, &$response, $result, $app)
+			{
+				$response->status        = JAuthentication::STATUS_FAILURE;
+				$response->error_message = JText::_('JGLOBAL_AUTH_INVALID_SECRETKEY');
+			}
+		};
+		$response = new JAuthenticationResponse;
+		$plugin->onUserAuthenticate(array('username' => 'publisher', 'password' => 'Test-Pass-1'), array(), $response);
+		$this->assertSame(JText::_('JGLOBAL_AUTH_INVALID_SECRETKEY'), $response->error_message);
+		$this->assertSame(array(), $events, 'Not for a failed two factor check');
+	}
 }
