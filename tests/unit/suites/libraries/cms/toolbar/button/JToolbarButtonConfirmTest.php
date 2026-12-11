@@ -57,6 +57,9 @@ class JToolbarButtonConfirmTest extends TestCaseDatabase
 
 		JFactory::$application = $this->getMockCmsApp();
 
+		// The button adds the form token: without a mock, a real session would start after output
+		JFactory::$session = $this->getMockSession();
+
 		$this->backupServer = $_SERVER;
 
 		$_SERVER['HTTP_HOST'] = 'example.com';
@@ -94,9 +97,10 @@ class JToolbarButtonConfirmTest extends TestCaseDatabase
 			. "\t<span class=\"icon-confirm-test\" aria-hidden=\"true\"></span>\n"
 			. "\tConfirm?</button>\n";
 
+		// The layout's line endings depend on how the files were checked out
 		$this->assertEquals(
-			$this->object->fetchButton('Confirm', 'Confirm action?', 'confirm-test', 'Confirm?', 'article.save'),
-			$html
+			$html,
+			str_replace("\r\n", "\n", $this->object->fetchButton('Confirm', 'Confirm action?', 'confirm-test', 'Confirm?', 'article.save'))
 		);
 	}
 

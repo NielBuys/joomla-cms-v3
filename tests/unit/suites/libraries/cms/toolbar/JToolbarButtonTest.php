@@ -57,6 +57,9 @@ class JToolbarButtonTest extends TestCaseDatabase
 
 		JFactory::$application = $this->getMockCmsApp();
 
+		// The button adds the form token: without a mock, a real session would start after output
+		JFactory::$session = $this->getMockSession();
+
 		$this->backupServer = $_SERVER;
 
 		$_SERVER['HTTP_HOST'] = 'example.com';
@@ -127,9 +130,10 @@ class JToolbarButtonTest extends TestCaseDatabase
 			. "\t</button>\n"
 			. "</div>\n";
 
+		// The layout's line endings depend on how the files were checked out
 		$this->assertEquals(
 			$expected,
-			$this->object->render($type)
+			str_replace("\r\n", "\n", $this->object->render($type))
 		);
 	}
 
