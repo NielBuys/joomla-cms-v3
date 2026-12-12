@@ -77,7 +77,7 @@ class JFormFieldTinymce8builder extends JFormField
 			'help'   => array('label' => 'Help'),
 		);
 
-		// Saved toolbars may use TinyMCE 4 button names (settings copied from Editor - TinyMCE).
+		// Saved toolbars may use TinyMCE 4 button names (settings copied from Editor - TinyMCE 4).
 		if (!empty($data['value']['toolbars']))
 		{
 			foreach ($data['value']['toolbars'] as $set => $toolbars)

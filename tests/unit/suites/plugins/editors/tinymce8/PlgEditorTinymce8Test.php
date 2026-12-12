@@ -409,8 +409,9 @@ class PlgEditorTinymce8Test extends TestCase
 	}
 
 	/**
-	 * The install and update SQL for every database driver create the same disabled row, whose
-	 * toolbars use only known TinyMCE 8 buttons and whose skins exist.
+	 * The install and update SQL for every database driver create the same row, whose toolbars
+	 * use only known TinyMCE 8 buttons and whose skins exist. A new installation has the editor
+	 * enabled; an update adds it disabled, so existing sites keep the editor they have.
 	 */
 	public function testSqlRows()
 	{
@@ -431,7 +432,8 @@ class PlgEditorTinymce8Test extends TestCase
 			$sql  = file_get_contents($file);
 
 			$this->assertSame(1, preg_match("/'plg_editors_tinymce8', 'plugin', 'tinymce8', 'editors', 0, (\d), 1, 0, '', '(\{[^']*\})'/", $sql, $m), $name . ' has the row');
-			$this->assertSame('0', $m[1], $name . ': installed disabled');
+			$update = strpos($file, '/updates/') !== false;
+			$this->assertSame($update ? '0' : '1', $m[1], $name . ($update ? ': an update adds it disabled' : ': a new installation has it enabled'));
 
 			if ($params === null)
 			{
@@ -458,6 +460,37 @@ class PlgEditorTinymce8Test extends TestCase
 		{
 			$this->assertDirectoryExists(JPATH_BASE . '/media/editors/tinymce8/skins/ui/' . $options['skin']);
 			$this->assertDirectoryExists(JPATH_BASE . '/media/editors/tinymce8/skins/ui/' . $options['skin_admin']);
+		}
+	}
+
+	/**
+	 * A new installation uses TinyMCE 8 as its default editor, and keeps TinyMCE 4 installed and
+	 * enabled for users who choose it. The TinyMCE 4 and CodeMirror 5 names carry their version;
+	 * only the language strings changed, not the keys.
+	 */
+	public function testNewInstallationsDefaultToTinymce8()
+	{
+		$this->assertStringContainsString("\$registry->set('editor', 'tinymce8');", file_get_contents(JPATH_BASE . '/installation/model/configuration.php'));
+		$this->assertStringContainsString("public \$editor = 'tinymce8';", file_get_contents(JPATH_BASE . '/installation/configuration.php-dist'));
+
+		foreach (array('mysql', 'postgresql', 'sqlazure') as $driver)
+		{
+			$sql = file_get_contents(JPATH_BASE . '/installation/sql/' . $driver . '/joomla.sql');
+			$this->assertSame(1, preg_match("/\\(412, 0, 'plg_editors_tinymce', 'plugin', 'tinymce', 'editors', 0, 1, 1,/", $sql), $driver . ': TinyMCE 4 stays enabled');
+		}
+
+		$names = array(
+			'en-GB.plg_editors_tinymce'    => array('PLG_EDITORS_TINYMCE', 'Editor - TinyMCE 4'),
+			'en-GB.plg_editors_codemirror' => array('PLG_EDITORS_CODEMIRROR', 'Editor - CodeMirror 5'),
+		);
+
+		foreach ($names as $file => $name)
+		{
+			foreach (array('.ini', '.sys.ini') as $suffix)
+			{
+				$ini = parse_ini_file(JPATH_ADMINISTRATOR . '/language/en-GB/' . $file . $suffix);
+				$this->assertSame($name[1], $ini[$name[0]], $file . $suffix);
+			}
 		}
 	}
 
