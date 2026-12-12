@@ -581,7 +581,8 @@ class JHtmlBootstrapTest extends TestCase
 	 */
 	public function testEndTabSet()
 	{
-		$this->assertEquals("\n</div>", JHtmlBootstrap::endTabSet());
+		// The layout's line ending depends on how the files were checked out
+		$this->assertEquals("\n</div>", str_replace("\r\n", "\n", JHtmlBootstrap::endTabSet()));
 	}
 
 	/**
@@ -642,7 +643,8 @@ class JHtmlBootstrapTest extends TestCase
 	 */
 	public function testEndTab()
 	{
-		$this->assertEquals("\n</div>", JHtmlBootstrap::endTabSet());
+		// The layout's line ending depends on how the files were checked out
+		$this->assertEquals("\n</div>", str_replace("\r\n", "\n", JHtmlBootstrap::endTab()));
 	}
 
 	/**

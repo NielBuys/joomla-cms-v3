@@ -96,9 +96,10 @@ class JToolbarButtonHelpTest extends TestCaseDatabase
 			. "\t<span class=\"icon-question-sign\" aria-hidden=\"true\"></span>\n"
 			. "\tJTOOLBAR_HELP</button>\n";
 
+		// The layout's line endings depend on how the files were checked out
 		$this->assertEquals(
-			$this->object->fetchButton('Help', 'JHELP_CONTENT_ARTICLE_MANAGER'),
-			$html
+			$html,
+			str_replace("\r\n", "\n", $this->object->fetchButton('Help', 'JHELP_CONTENT_ARTICLE_MANAGER'))
 		);
 	}
 
