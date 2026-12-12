@@ -18,6 +18,8 @@ module.exports = function (config) {
 			{pattern: 'media/jui/js/bootstrap.min.js', included: false},
 			{pattern: 'media/jui/js/jquery.ui.core.min.js', included: false},
 			{pattern: 'media/jui/js/jquery.ui.sortable.min.js', included: false},
+			{pattern: 'media/jui/js/chosen.jquery.min.js', included: false},
+			{pattern: 'media/jui/js/ajax-chosen.min.js', included: false},
 			{pattern: 'media/system/js/*.js', included: false},
 			{pattern: 'media/system/js/fields/*.js', included: false},
 			{pattern: 'media/system/js/fields/calendar-locales/*.js', included: false},

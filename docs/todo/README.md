@@ -36,6 +36,7 @@ depend on it. The JavaScript library upgrades do not, so they can be done in par
 | Bootstrap (JavaScript) | 2.3.2 | Six XSS advisories with no 2.x fix upstream | [bootstrap.md](bootstrap.md) | Fixes patched into 2.3.2 |
 | jQuery and jQuery Migrate | 1.12.4 (Joomla-patched) and 1.4.1 | A hand-patched 2016 build that scanners flag as vulnerable | [jquery.md](jquery.md) | jQuery 3.x with Migrate 3.x, and jQuery 4 as an option |
 | MooTools Core and More | 1.6.0, the last release | CVE-2021-23432 (prototype pollution) and CVE-2021-32821 (ReDoS); no fix upstream, project abandoned | [mootools.md](mootools.md) | Fixes patched into 1.6.0, and less MooTools loading in core |
+| Chosen and ajax-chosen | 1.6.2 (Joomla-patched) | Scanners flag CVE-2018-25050; the bundled copy put a typed custom value, the AJAX tag search text, AJAX results and placeholders into the page as HTML; upstream deprecated since 2020 | [chosen.md](chosen.md) | Done for 3.12: 1.8.7 with the Joomla changes kept and the fork's escaping fixes |
 
 **Suggested order:**
 

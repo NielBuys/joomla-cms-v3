@@ -21,6 +21,8 @@ require.config({
 		'jui': 'media/jui/js/jquery.ui.core.min',
 		'jui-sortable': 'media/jui/js/jquery.ui.sortable.min',
 		'bootstrap': 'media/jui/js/bootstrap.min',
+		'chosen': 'media/jui/js/chosen.jquery.min',
+		'ajaxChosen': 'media/jui/js/ajax-chosen.min',
 		'jasmineJquery': 'tests/javascript/node_modules/jasmine-jquery/lib/jasmine-jquery',
 		'libs': 'media/system/js',
 		'testsRoot': 'tests/javascript',
@@ -33,6 +35,8 @@ require.config({
 		jasmineJquery: ['jquery'],
 		bootstrap: ['jquery'],
 		'jui-sortable': ['jquery'],
+		chosen: ['jquery'],
+		ajaxChosen: ['chosen'],
 		'libs/repeatable': {
 			deps: ['bootstrap', 'jquery']
 		},
