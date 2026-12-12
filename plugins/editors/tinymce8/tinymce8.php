@@ -14,7 +14,7 @@ use Joomla\CMS\HTML\HTMLHelper;
 /**
  * TinyMCE 8 Editor Plugin.
  *
- * A separate editor next to "Editor - TinyMCE" (TinyMCE 4). It uses the same setting names, and
+ * A separate editor next to "Editor - TinyMCE 4". It uses the same setting names, and
  * translates TinyMCE 4 button names, so settings can be copied across. TinyMCE 4 and 8 both define
  * the global tinymce object, so the two editors cannot be used on the same page.
  *
@@ -593,7 +593,7 @@ class PlgEditorTinymce8 extends JPlugin
 
 	/**
 	 * The UI skin: a folder name under skins/ui. Anything else (such as a skin index copied from
-	 * Editor - TinyMCE) gives oxide.
+	 * Editor - TinyMCE 4) gives oxide.
 	 *
 	 * @param   mixed  $setting  The skin setting.
 	 *

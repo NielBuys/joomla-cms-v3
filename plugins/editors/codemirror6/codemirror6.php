@@ -12,7 +12,7 @@ defined('_JEXEC') or die;
 /**
  * CodeMirror 6 Editor Plugin.
  *
- * A separate editor next to "Editor - CodeMirror" (CodeMirror 5). It reads the same parameter
+ * A separate editor next to "Editor - CodeMirror 5". It reads the same parameter
  * names, so settings can be copied across. Joomla.editors.instances[id] has the usual editor
  * methods; its .instance is a CodeMirror 6 EditorView, not a CodeMirror 5 editor.
  *
