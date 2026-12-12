@@ -110,25 +110,51 @@ repository before you build.
    leaves out.
    With no `--remote` it builds the newest tag in release mode, which also writes
    `checksums.txt` and `github_release.txt`. Passing `--remote` skips both files.
+   - **Run it with a Linux or macOS PHP** (natively, in WSL or in a Linux Docker container),
+     not with the Windows PHP. The build runs shell commands (backtick command substitution,
+     `tar`, `rm -rf`), and Windows PHP runs them through cmd.exe even when started from Git
+     Bash, so they fail and the build stops with "Failed opening required ...
+     libraries/src/Version.php".
    - Inside a Docker container the repository is owned by a different user, so git refuses
-     it and the build cannot read the tag. Run
-     `git config --global --add safe.directory /var/www/html/joomla-cms` first.
+     it and the build cannot read the tag. Allow it for this one command only, without
+     changing the container's git configuration:
+     `docker exec -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=<repository path in the container> -w <repository path in the container> <container> php build/build.php`.
+     From Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before `docker exec`, or Git Bash
+     turns the container paths into Windows paths.
 4. **Check.** The last line should read "Build of version 3.11.x complete!" with the
-   version you tagged. The archives are in `build/tmp/packages/` (12 for a 3.11.x release, 9
-   for a 3.12.x patch release, which has one patch set); `checksums.txt` and
-   `github_release.txt` are one level up in `build/tmp/`.
-5. **Publish.** Create the GitHub release on the tag, attach all the archives, and paste
-   `github_release.txt` into the body (its download links point at this repository's `origin`).
-6. **Update server entry.** Only after the release and its archives are on GitHub, add a
-   new `<update>` block for the version to the top of `updates.xml` (leave the older blocks
-   in place), set the `version` attribute in `list.xml` to the new version, then commit and
-   push both to `3.10-dev`, for 3.12.x releases too: every installed site reads these files
-   from `3.10-dev` (the address is in the code), whichever branch is the default on GitHub.
-   Then copy the same files to `3.12-dev` so its copies stay current. Joomla only reads
-   `updates.xml` when the `list.xml` version is
-   higher than the installed one, so if `list.xml` is not bumped the release is never
-   offered. Doing this last means sites are never offered a download link that does not
-   exist yet. These files are not in the packages (`build.php` leaves them out, with
+   version you tagged. The archives are in `build/tmp/packages/`, three formats (`.zip`,
+   `.tar.gz`, `.tar.bz2`) of each package:
+   - x.y.0: 6 archives, the Full Package and the Update Package;
+   - x.y.1: 9 archives, plus one patch set ("Update from x.y.x");
+   - x.y.2 and later: 12 archives, plus two patch sets ("Update from" the previous release,
+     and from x.y.x).
+
+   `checksums.txt` and `github_release.txt` are one level up in `build/tmp/`.
+5. **Publish.** Create the GitHub release on the tag, mark it as the latest release, and attach
+   all the archives. Write the release notes (requirements, security, fixed, changed, with the
+   pull request numbers), then paste `github_release.txt` under a "Downloads" heading (its
+   download links point at this repository's `origin`).
+6. **Update server entry.** Only after the release and its archives are on GitHub, and after
+   the maintainer has said which update channels get the release (see the table below; so far
+   every stable release has gone on all three), update each chosen channel's files:
+   - add a new `<update>` block for the version to the top of `updates.xml`,
+     `updates_next.xml` or `updates_test.xml` (copy the previous release's block, and leave the
+     older blocks in place);
+   - set the `version` attribute in the matching `list.xml`, `list_next.xml` or
+     `list_test.xml` to the new version.
+
+   The comment at the top of each `updates*.xml` file also contains the text `<update>`, so
+   when you script the change, copy the block that starts on its own line. Check that every
+   changed file still parses as XML before you commit.
+
+   Commit the files in one commit and push it to `3.10-dev`, for 3.12.x releases too: every
+   installed site reads these files from `3.10-dev` (the address is in the code), whichever
+   branch is the default on GitHub. Then copy the same files to `3.12-dev` so its copies stay
+   current, and check the `raw.githubusercontent.com` addresses in the `list*.xml` files now
+   show the new version. Joomla only reads an `updates*.xml` file when its `list*.xml` version
+   is higher than the installed one, so if the list file is not bumped the release is never
+   offered on that channel. Doing this last means sites are never offered a download link that
+   does not exist yet. These files are not in the packages (`build.php` leaves them out, with
    `CLAUDE.md` and `docs/`); Joomla reads them from GitHub.
 
 **Update channels.** Joomla Update's Options > Update Channel picks the list it reads, all
