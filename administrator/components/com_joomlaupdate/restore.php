@@ -815,7 +815,16 @@ abstract class AKAbstractUnarchiver extends AKAbstractPart
 		if ($this->currentPartNumber >= 0 && !empty($this->archiveList[$this->currentPartNumber]))
 		{
 			$this->fp = @fopen($this->archiveList[$this->currentPartNumber], 'rb');
-			if ((is_resource($this->fp)) && ($this->currentPartOffset > 0))
+
+			/*
+			 * Report a part that can no longer be opened, instead of reading from a missing handle. Once extraction
+			 * has ended the part number is past the last part, so a finished extraction never gets here.
+			 */
+			if (!is_resource($this->fp))
+			{
+				$this->setError(AKText::sprintf('ERR_COULD_NOT_OPEN_ARCHIVE_PART', $this->archiveList[$this->currentPartNumber]));
+			}
+			elseif ($this->currentPartOffset > 0)
 			{
 				@fseek($this->fp, $this->currentPartOffset);
 			}
@@ -1201,6 +1210,9 @@ abstract class AKAbstractUnarchiver extends AKAbstractPart
 
 	/**
 	 * Opens the next part file for reading
+	 *
+	 * @return bool True if the next part is open. False if there are no more parts, or if the next part could not be
+	 *              opened: then an error is set and $this->fp is false.
 	 */
 	protected function nextFile()
 	{
@@ -1223,8 +1235,10 @@ abstract class AKAbstractUnarchiver extends AKAbstractPart
 			$this->fp = @fopen($this->archiveList[$this->currentPartNumber], 'rb');
 			if ($this->fp === false)
 			{
-				debugMsg('Could not open file - crash imminent');
+				debugMsg('Could not open file');
 				$this->setError(AKText::sprintf('ERR_COULD_NOT_OPEN_ARCHIVE_PART', $this->archiveList[$this->currentPartNumber]));
+
+				return false;
 			}
 			fseek($this->fp, 0);
 			$this->currentPartOffset = 0;
@@ -1667,6 +1681,12 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 		{
 			debugMsg('Archive part EOF; moving to next file');
 			$this->nextFile();
+
+			// The next part could not be opened; nextFile() has set the error
+			if (!is_resource($this->fp))
+			{
+				return false;
+			}
 		}
 
 		$this->currentPartOffset = ftell($this->fp);
@@ -1685,6 +1705,11 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 			{
 				// This file is finished; make sure it's the last one
 				$this->nextFile();
+
+				if (!is_resource($this->fp))
+				{
+					return false;
+				}
 
 				if (!$this->isEOF(false))
 				{
@@ -1714,6 +1739,12 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 					{
 						debugMsg('Heuristics failed. Brace yourself for the imminent crash.');
 					}
+				}
+
+				// The scanner could not open the next part; keep the error nextFile() has set
+				if (!is_resource($this->fp))
+				{
+					return false;
 				}
 
 				if ($screwed)
@@ -1885,6 +1916,11 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 				if ($seekleft)
 				{
 					$this->nextFile();
+
+					if (!is_resource($this->fp))
+					{
+						return false;
+					}
 				}
 			}
 
@@ -1961,6 +1997,11 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 			if ($this->isEOF(true))
 			{
 				$this->nextFile();
+
+				if (!is_resource($this->fp))
+				{
+					return false;
+				}
 			}
 
 			if ($this->isEOF(false))
@@ -2107,6 +2148,11 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 				{
 					// Yeap. Let's go to the next file
 					$this->nextFile();
+
+					if (!is_resource($this->fp))
+					{
+						return false;
+					}
 				}
 				else
 				{
@@ -2215,6 +2261,11 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 				{
 					// Yeap. Let's go to the next file
 					$this->nextFile();
+
+					if (!is_resource($this->fp))
+					{
+						return false;
+					}
 				}
 				else
 				{
@@ -2308,6 +2359,12 @@ class AKUnarchiverJPA extends AKAbstractUnarchiver
 			{
 				// Yeap. Read from the next file
 				$this->nextFile();
+
+				if (!is_resource($this->fp))
+				{
+					return false;
+				}
+
 				$bytes_left = $this->fileHeader->compressed - akstringlen($zipData);
 				$zipData .= $this->fread($this->fp, $bytes_left);
 			}
@@ -2422,6 +2479,12 @@ class AKUnarchiverZIP extends AKUnarchiverJPA
 		{
 			debugMsg('Opening next archive part');
 			$this->nextFile();
+
+			// The next part could not be opened; nextFile() has set the error
+			if (!is_resource($this->fp))
+			{
+				return false;
+			}
 		}
 
 		$this->currentPartOffset = ftell($this->fp);
@@ -2452,6 +2515,11 @@ class AKUnarchiverZIP extends AKUnarchiverJPA
 				debugMsg('EOF before reading header');
 
 				$this->nextFile();
+
+				if (!is_resource($this->fp))
+				{
+					return false;
+				}
 			}
 		}
 
@@ -2473,7 +2541,13 @@ class AKUnarchiverZIP extends AKUnarchiverJPA
 				while ($this->nextFile())
 				{
 				}
-				@fseek($this->fp, 0, SEEK_END); // Go to EOF
+
+				// A part that could not be opened leaves no handle to seek; nextFile() has set the error
+				if (is_resource($this->fp))
+				{
+					@fseek($this->fp, 0, SEEK_END); // Go to EOF
+				}
+
 				return false;
 			}
 			else
@@ -2611,6 +2685,11 @@ class AKUnarchiverZIP extends AKUnarchiverJPA
 				if ($seekleft)
 				{
 					$this->nextFile();
+
+					if (!is_resource($this->fp))
+					{
+						return false;
+					}
 				}
 			}
 
