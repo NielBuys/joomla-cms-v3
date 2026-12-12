@@ -250,6 +250,9 @@ class PlgAuthenticationLogincaptcha extends JPlugin
 				// Invalid password.
 				$response->status        = JAuthentication::STATUS_FAILURE;
 				$response->error_message = JText::_('JGLOBAL_AUTH_INVALID_PASS');
+
+				// Tell listening plugins that the password check of an existing account failed
+				JEventDispatcher::getInstance()->trigger('onUserPasswordCheckFailure', array((int) $result->id, $credentials['password']));
 			}
 		}
 		else
