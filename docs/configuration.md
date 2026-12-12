@@ -72,9 +72,11 @@ the setting is not in that file; the code default is given instead. Yes/No setti
   Lets logged-in frontend users with edit permission edit modules (and with `2`, menu items) from
   an edit button on the page. Whether the buttons appear also depends on the template.
 
-- **`$editor`** · Default Editor · editor plugin name · default `tinymce`
+- **`$editor`** · Default Editor · editor plugin name · default `tinymce8`
   The editor used when a user has not chosen one in their own profile. The value is the element
-  name of an editor plugin (`tinymce`, `codemirror`, `none`, ...).
+  name of an editor plugin (`tinymce8`, `tinymce`, `codemirror`, `none`, ...). New installations
+  get `tinymce8`; sites installed before keep their value. When the setting is missing, the
+  Global Configuration form preselects `tinymce`.
 
 - **`$captcha`** · Default Captcha · captcha plugin name, or `0` · default `0`
   The CAPTCHA used by forms that follow the global setting, such as contact and registration

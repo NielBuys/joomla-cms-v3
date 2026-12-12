@@ -1,8 +1,9 @@
 # Upgrade TinyMCE 4.5.12 to TinyMCE 8
 
-**Status:** first step done for 3.12.4: TinyMCE 8.11.1 as a separate, opt-in editor plugin
-(`tinymce8`); see "Done in 3.12.4". Making it the default, and the future of the TinyMCE 4 plugin,
-are still open. Independent of the PHP minimum.
+**Status:** first step done for 3.12.4: TinyMCE 8.11.1 as a separate editor plugin (`tinymce8`);
+see "Done in 3.12.4". From the next release it is the default editor of new installations; see
+"Default for new installations". Existing sites keep their editor. The future of the TinyMCE 4
+plugin is still open. Independent of the PHP minimum.
 
 **Why:** 4.5.12 was built in July 2020. Seventeen advisories have been published since, including
 three High-severity XSS issues from June 2026: CVE-2026-47759, CVE-2026-47761 and CVE-2026-47762.
@@ -15,14 +16,15 @@ notes.
 
 **Target:** the latest TinyMCE 8.x. It ships first as a separate editor plugin, `tinymce8`, next to
 the existing `tinymce` plugin. Once it has been used without problems, it becomes the default
-editor. This is the largest of these upgrades and needs the most testing.
+editor of new installations; existing sites switch when their owner chooses to. This is the
+largest of these upgrades and needs the most testing.
 
 ## Why a separate plugin first (decided December 2026)
 
 The plan below was written for an in-place upgrade. The maintainer chose to ship TinyMCE 8 as a
 second editor first, switch to it, and make it the default once no problems are found. The text
-below explains the trade-off: every site that never switches stays on 4.5.12 and its advisories
-until the default changes, so that step should follow soon.
+below explains the trade-off: every site that never switches stays on 4.5.12 and its advisories.
+Making `tinymce8` the default of new installations does not change that for existing sites.
 
 ### The original reasoning (in place)
 
@@ -46,8 +48,9 @@ legacy fallback" at the end.
 
 ## Done in 3.12.4
 
-- **Plugin** `plugins/editors/tinymce8/` (extension id 499, installed disabled by the installation SQL
-  and `3.12.4-2026-12-05.sql`), with its own builder field and layouts
+- **Plugin** `plugins/editors/tinymce8/` (extension id 499; in 3.12.4 installed disabled by the
+  installation SQL and `3.12.4-2026-12-05.sql`, see "Default for new installations" for the change
+  since), with its own builder field and layouts
   (`layouts/plugins/editors/tinymce8/`), language files with the prefix `PLG_TINYMCE8_`, and
   entries in `ExtensionHelper` and `crowdin.yml`. Its default settings are the TinyMCE 4 defaults
   with the button names translated.
@@ -104,10 +107,23 @@ scheme or host differs from the address the user typed, the request is cross-ori
 cookie is not sent and the upload fails, so a root-relative URL (`JUri::base(true)`) would be
 safer. com_media error messages that contain HTML (`<br />`) are shown as text.
 
+## Default for new installations
+
+- A new installation has `tinymce8` enabled (the installation SQL, all three databases) and as
+  the default editor (`installation/model/configuration.php`, `installation/configuration.php-dist`).
+- An update changes nothing: existing sites keep the default editor they have, user accounts keep
+  their own editor choice, and `tinymce8` stays as the update SQL installed it (disabled). A site
+  owner enables "Editor - TinyMCE 8" in Extensions: Plugins, then chooses it in Global
+  Configuration (Default Editor).
+- The `tinymce` plugin stays installed and enabled on new installations, so users can still choose
+  it in their own account. Its name is now "Editor - TinyMCE 4", and "Editor - CodeMirror" is
+  "Editor - CodeMirror 5", so the two versions can be told apart. Only the language strings
+  changed; the plugin elements and extension names are the same.
+
 **Still open:** test on real sites (fresh install and update, both templates, the editor buttons,
-content round trip, drag and drop); then make `tinymce8` the default editor; then decide what
-happens to the `tinymce` plugin (upgrade it in place as below, or keep it as the legacy fallback
-described at the end).
+content round trip, drag and drop); then decide whether updates should switch existing sites; then
+decide what happens to the `tinymce` plugin (upgrade it in place as below, or keep it as the legacy
+fallback described at the end).
 
 ## Licence
 
