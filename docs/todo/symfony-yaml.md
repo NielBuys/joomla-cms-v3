@@ -1,7 +1,23 @@
 # Upgrade symfony/yaml 2.8.52 to 7.4 LTS
 
-**Status:** done on the `tasks/upgrade-symfony-yaml` branch, for release 3.12: symfony/yaml 7.4.22, with
-`joomla/registry` 1.6.7 from the NielBuys fork. See [Result](#result) below; the plan is kept for reference.
+**Status:** done in 3.12.0 (PR #40): symfony/yaml 7.4.22, with `joomla/registry` 1.6.7 from the
+NielBuys fork. Updated to 7.4.25 in 3.12.2 (PR #51) for CVE-2026-123792. See [Result](#result) below;
+the plan is kept for reference.
+
+**Advisories**, from the Packagist security-advisories API (the data `composer audit` uses) on 15
+December 2026:
+
+| Advisory | Problem | Fixed in 7.4 | Status in the fork |
+|---|---|---|---|
+| CVE-2026-45304 (GHSA-4qpc-3hr4-r2p4) | Unbounded alias expansion ("billion laughs") | 7.4.12 | Fixed in 3.12.0 |
+| CVE-2026-45133 (GHSA-c2p3-7m5p-cv8x) | Unbounded recursion on deeply nested input; exhausts the stack | 7.4.12 | Fixed in 3.12.0 |
+| CVE-2026-45305 (GHSA-9frc-8383-795m) | Catastrophic regex backtracking in `Parser::cleanup()` | 7.4.12 | Fixed in 3.12.0 |
+| CVE-2026-109413 (GHSA-2v3c-qxhr-7vpv) | Unbounded recursion in the inline lexer | 7.4.18 | Fixed in 3.12.0 |
+| CVE-2026-123792 | Exponential and quadratic parse times | 7.4.23 | Fixed in 3.12.2 (7.4.25) |
+
+3.11.x ships 2.8.52, which is affected by all five; no 2.x or 3.x release has the fixes, and 3.11.x
+no longer gets security fixes.
+
 
 **Why:** four denial-of-service advisories. The first three, all rated Low, were published in May
 2026:

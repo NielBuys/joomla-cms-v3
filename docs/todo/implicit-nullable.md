@@ -1,6 +1,8 @@
 # Fix implicitly nullable parameters (PHP 8.4 deprecation)
 
-**Status:** planned. Independent of the other plans; the fix applies to `3.10-dev` and `3.12-dev` alike.
+**Status:** done in 3.12.1 (PR #48), on `3.12-dev`. `3.10-dev` (3.11.x) is frozen: it gets this fix
+only if someone specifically asks for it there. The plan below, written for both branches, is kept
+for reference.
 
 ## Why
 

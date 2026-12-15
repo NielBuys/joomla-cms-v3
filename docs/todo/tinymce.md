@@ -1,11 +1,12 @@
 # Upgrade TinyMCE 4.5.12 to TinyMCE 8
 
-**Status:** first step done for 3.12.4: TinyMCE 8.11.1 as a separate editor plugin (`tinymce8`);
-see "Done in 3.12.4". From the next release it is the default editor of new installations; see
-"Default for new installations". Existing sites keep their editor. The future of the TinyMCE 4
-plugin is still open. Independent of the PHP minimum.
+**Status:** first step done in 3.12.4: TinyMCE 8.11.1 as a separate editor plugin (`tinymce8`);
+see "Done in 3.12.4". Since 3.12.5 it is the default editor of new installations; see "Default
+for new installations". Existing sites keep their editor. The future of the TinyMCE 4 plugin is
+still open; most TinyMCE 4 advisories are still open, see [Advisories](#advisories).
+Independent of the PHP minimum.
 
-**Why:** 4.5.12 was built in July 2020. Seventeen advisories have been published since, including
+**Why:** 4.5.12 was built in July 2020. Seventeen advisories have been published since (19 cover it in all; see [Advisories](#advisories)), including
 three High-severity XSS issues from June 2026: CVE-2026-47759, CVE-2026-47761 and CVE-2026-47762.
 No 4.x release fixes any of them. The 2026 three are fixed in 7.9.3 and 8.5.1. The latest release
 is 8.9.2 (23 September 2026); check for newer.
@@ -18,6 +19,32 @@ notes.
 the existing `tinymce` plugin. Once it has been used without problems, it becomes the default
 editor of new installations; existing sites switch when their owner chooses to. This is the
 largest of these upgrades and needs the most testing.
+
+## Advisories
+
+Checked against the GitHub Advisory Database (npm) on 15 December 2026, for the version this fork ships. Withdrawn advisories are left out.
+
+TinyMCE 8.11.1 ("Editor - TinyMCE 8"): none.
+
+TinyMCE 4.5.12 ("Editor - TinyMCE 4", `media/editors/tinymce`): 19. No 4.x release fixes them; the
+full fix is to switch the site to TinyMCE 8.
+
+| Advisory | Problem | Status in the fork |
+|---|---|---|
+| CVE-2026-47761 (GHSA-vg35-5wq7-3x7w) | XSS through media plugin `data-mce-*` placeholders | Fixed in 3.11.19 (GHSA-w685-q8vw-wwp3): the input filter removes `data-mce-*` and the media plugin is hardened |
+| CVE-2026-47759 (GHSA-q742-qvgc-gc2f) | XSS through `data-mce-` prefixed `src`, `href`, `style` | Not reachable through filtered content: the input filter removes them (from 3.11.19) |
+| CVE-2026-47762 (GHSA-v98h-vmpc-fpqv) | XSS through forged `mce:protected` comments | Not reachable through filtered content: checked against the input filter on 31 October 2026 |
+| CVE-2024-38357 (GHSA-w9jx-4g6g-rp7x) | XSS through `noscript` elements | Not reachable through filtered content: checked against the input filter on 31 October 2026 |
+| CVE-2024-38356 (GHSA-9hcv-j9pv-qmph) | XSS through `noneditable_regexp` | Open; needs a site setting to be exploitable |
+| CVE-2024-29203 (GHSA-438c-3975-5x3f) | XSS in iframe handling | Open |
+| CVE-2024-29881 (GHSA-5359-pvf2-pw78) | XSS through external SVG files in `object`/`embed` | Open |
+| CVE-2023-48219 (GHSA-v626-r774-j7f8) | Mutation XSS through special characters in unescaped text | Open |
+| CVE-2023-45819 (GHSA-hgqx-r2hp-jr38) | XSS in `notificationManager.open` | Open |
+| CVE-2023-45818 (GHSA-v65r-p3vv-jjfv) | Mutation XSS in undo/redo, `getContent` and autosave | Open |
+| CVE-2022-23494 (GHSA-gg8r-xjwq-4w92) | XSS in alerts | Open |
+| CVE-2024-21908, CVE-2024-21910, CVE-2024-21911, GHSA-5vm8-hhgr-jcjp | XSS in the core and plugins | Open |
+| CVE-2020-12648, CVE-2020-17480, CVE-2019-1010091 | XSS in older releases' content handling | Open |
+| GHSA-h96f-fc7c-9r55 | ReDoS in the codesample plugin | Open; low severity |
 
 ## Why a separate plugin first (decided December 2026)
 

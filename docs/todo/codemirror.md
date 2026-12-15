@@ -1,7 +1,10 @@
 # Upgrade CodeMirror 5.60.0 to the latest
 
-**Status:** Stage 1 done (5.65.21). Stage 2 done: the opt-in `codemirror6` editor plugin. Independent of
-the PHP minimum.
+**Status:** Stage 1 done in 3.12.4 (5.65.21, PR #57). Stage 2 done in 3.12.4: the opt-in `codemirror6`
+editor plugin (PR #58). Independent of the PHP minimum.
+
+**Advisories:** Checked against the GitHub Advisory Database (npm) on 15 December 2026, for the version this fork ships. Withdrawn advisories are left out. CodeMirror 5.65.21: none.
+The `@codemirror/*` packages bundled in "Editor - CodeMirror 6": none.
 
 **Why:** 5.60.0 is from March 2021. Version 5 is in maintenance mode, and its latest release is
 5.65.x (5.65.21 was out by February 2026; check for newer). CodeMirror 6 is the current major

@@ -1,7 +1,21 @@
 # Upgrade Chosen 1.6.2 to 1.8.7
 
-**Status:** done on the `feature/chosen-update` branch, for release 3.12: Chosen 1.8.7, the last
-release, with the Joomla! UI changes kept and the fork's own escaping fixes on top.
+**Status:** done in 3.12.5 (PR #61): Chosen 1.8.7, the last release, with the Joomla! UI changes
+kept and the fork's own escaping fixes on top.
+
+## Advisories
+
+Checked against the GitHub Advisory Database on 15 December 2026, for the version this fork ships.
+Chosen's advisory is filed under the Composer package `harvesthq/chosen`; the npm package
+`chosen-js` has no entries, so search the Composer one, for example
+`gh api "advisories?ecosystem=composer&affects=harvesthq/chosen@1.8.7"`.
+
+| Advisory | Problem | Status in the fork |
+|---|---|---|
+| CVE-2018-25050 (GHSA-x5q4-m45m-fm94) | XSS through an optgroup label, in every release before 1.8.7 | Fixed in 3.12.5 by the update to 1.8.7. The bundled 1.6.2 still escaped group labels, but scanners flagged it by version |
+| No advisory | Text inserted as HTML by the bundled 1.6.2 and `ajax-chosen.js` (see "Why" below) | Fixed in 3.12.5 by the fork's escaping fixes |
+
+Chosen 1.8.7 has no advisories.
 
 ## Why
 
@@ -126,7 +140,7 @@ use: `JHtml::_('formbehavior.chosen')` and its options, `.chosen()`, `liszt:upda
   compatibility layer that maps the options and events.
 - Following rule 4 of the [README](README.md), it would be opt-in (a setting or a separate
   behaviour), never switched on for existing sites by an update.
-- Until then, keep Chosen 1.8.7 and recheck the advisories for `chosen-js` at each release.
+- Until then, keep Chosen 1.8.7 and recheck the advisories for `harvesthq/chosen` (Composer) at each release.
 
 ## Release note
 

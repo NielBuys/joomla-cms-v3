@@ -1,6 +1,7 @@
 # Upgrade jQuery 1.12.4-joomla and jQuery Migrate 1.4.1
 
-**Status:** planned. Independent of the PHP minimum.
+**Status:** planned. Independent of the PHP minimum. Every advisory for the shipped versions is
+patched or does not apply; see [Advisories](#advisories).
 
 **Why:** `media/jui/js/jquery.js` is not a jQuery release. It is jQuery 1.12.4 (May 2016) with
 Joomla's hand-made security patches, marked "Modified by Joomla" and "ADDED by Joomla" at lines 14,
@@ -24,6 +25,37 @@ the site as vulnerable whatever the patches say. jQuery is now at 4.0.0 (18 Janu
 
 Stage 1 is the same route Joomla 4 took (jQuery 3 plus Migrate 3). Stage 2 cannot become the
 default without breaking old extensions, so it is a setting.
+
+## Advisories
+
+Checked against the GitHub Advisory Database (npm) on 15 December 2026, for the version this fork ships. Withdrawn advisories are left out.
+
+### jQuery 1.12.4 (`media/jui/js/jquery.js`)
+
+Joomla's own build of 1.12.4 carries patches, marked "Modified by Joomla" in the file header.
+
+| Advisory | Problem | Status |
+|---|---|---|
+| CVE-2015-9251 (GHSA-rmxg-73gg-4p98) | Cross-domain AJAX responses run as script | Fixed: Joomla patch (gh-2432), inherited from Joomla 3 |
+| CVE-2019-11358 (GHSA-6c3j-c64m-qhgq) | Prototype pollution in `jQuery.extend` | Fixed: Joomla patch (jquery/jquery#4333), inherited |
+| CVE-2020-11022 (GHSA-gxr4-xjj5-5px2) | XSS in `htmlPrefilter` | Fixed: Joomla patch (CMS issue 28948), inherited |
+| CVE-2020-11023 (GHSA-jpcq-cgw6-v4j6) | XSS in `htmlPrefilter` with `<option>` | Fixed: Joomla patch (CMS issue 28948), inherited |
+
+Scanners that only read the version number still flag the file.
+
+### jQuery Migrate 1.4.1 (`media/jui/js/jquery-migrate.js`)
+
+No advisories. Note that Migrate 1.x parses loosely formed HTML strings, which made the Bootstrap
+scrollspy issue (see [bootstrap.md](bootstrap.md#advisories)) reachable.
+
+### jQuery UI 1.9.2 (`media/jui/js/jquery.ui.*.js`)
+
+Joomla ships only the core and sortable widgets (`jquery.ui.core.js`, `jquery.ui.sortable.js`).
+
+| Advisory | Problem | Status |
+|---|---|---|
+| CVE-2021-41184 (GHSA-gpqq-952q-5327) | XSS in the `of` option of `.position()` | Fixed: Joomla patch (#37308), inherited |
+| CVE-2010-5312, CVE-2012-6662, CVE-2016-7103, CVE-2021-41182, CVE-2021-41183, CVE-2022-31160 | XSS in the dialog, tooltip, datepicker and checkboxradio widgets | Not applicable: those widgets are not shipped |
 
 ## Where it lives
 
