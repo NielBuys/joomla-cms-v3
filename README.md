@@ -94,6 +94,9 @@ The build packages the **newest git tag**, not your working tree (`build/build.p
 still succeeds but quietly rebuilds the previous version. So the tag must exist in your local
 repository before you build.
 
+Before step 1, run the security scan and CVE scan described under "Sweep log" in
+[SECURITY.md](.github/SECURITY.md#sweep-log), and add its row to the sweep log.
+
 1. **Version up.** Bump `PATCH_VERSION`, `DEV_LEVEL` (the same number, as a string) and `RELDATE`
    in `libraries/src/Version.php`, and `<version>` in `administrator/manifests/files/joomla.xml`.
    Commit as "Version Up 3.11.x". `DEV_LEVEL` goes into the user agent string.

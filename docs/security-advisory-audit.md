@@ -9,7 +9,9 @@ sources:
 3. [JavaScript libraries](#javascript-libraries) bundled under `media/`.
 
 **Last audit:** 31 October 2026, against `3.10-dev` (3.11.x) and the 3.12 branches. The status
-column says where each fix is in the fork.
+column says where each fix was in the fork on that date. Later changes (3.12.2 to 3.12.5, and the
+sweeps made before each release) are recorded in [SECURITY.md](../.github/SECURITY.md), which has
+the current status of each advisory.
 
 The plans for upgrading the bundled libraries are in [docs/todo](todo/README.md). Vulnerabilities
 are reported privately, as described in [SECURITY.md](../.github/SECURITY.md); this file only lists
@@ -21,7 +23,7 @@ advisories that are already public.
    [JSST security centre](https://developer.joomla.org/security-centre.html) published since the
    last audit, and add it to the table below.
    - **Do not trust the version range.** JSST ranges often start at 4.0.0 even when Joomla 3 has
-     the same code. [20260804] and [20260808] list 4.0.0 onwards, but Joomla 3 was affected.
+     the same code. [20260804] and [20260808] list 4.0.0 onwards, but this fork was affected.
      Find the fix in [joomla/joomla-cms](https://github.com/joomla/joomla-cms) (compare the release
      tag with the one before it), and check whether the same code exists in this fork.
    - A range that names `3.10.x-elts` (Joomla's paid extended support for 3.x) always applies.
@@ -48,7 +50,7 @@ advisories that are already public.
    shipped version, for example:
 
    ```bash
-   gh api "/advisories?ecosystem=npm&affects=bootstrap@2.3.2&per_page=100" --jq '.[] | select(.withdrawn_at == null) | [.cve_id, .ghsa_id, .summary] | @tsv'
+   gh api "advisories?ecosystem=npm&affects=bootstrap@2.3.2&per_page=100" --jq '.[] | select(.withdrawn_at == null) | [.cve_id, .ghsa_id, .summary] | @tsv'
    ```
 
    Also check [osv.dev](https://osv.dev) for libraries the GitHub database does not cover, such
@@ -56,15 +58,17 @@ advisories that are already public.
 5. **This fork's own advisories.** List them in the
    [Security tab](https://github.com/NielBuys/joomla-cms-v3/security/advisories) and add them
    to the last table.
-6. Record the result: update the tables and the "Last audit" date above.
+6. Record the result: update the tables and the "Last audit" date above, and the status tables
+   and the sweep log in [SECURITY.md](../.github/SECURITY.md#sweep-log).
 
 ## Joomla core and Framework advisories
 
 All JSST announcements since Joomla 3 reached end of life (17 August 2023), newest first, as
 listed in the security centre on 31 October 2026. "Fixed: EOL plugin" means the fix came from the
 [EOL Security Fixes plugin](https://github.com/TLWebdesign/Joomla-3-EOL-Security-Fixes) release
-named, ported in the fork pull request given. "To check" means nobody has yet compared the fix with
-Joomla 3's code.
+named, ported in the fork pull request given. The plugin's release tags are used: its manifest
+said 1.0.10 in release 1.1.0, and 1.0.11 in release 1.1.1. "To check" means nobody has yet
+compared the fix with Joomla 3's code.
 
 | Advisory | Title | CVE | Severity | Versions (JSST) | Fork status |
 |---|---|---|---|---|---|
@@ -106,9 +110,9 @@ Joomla 3's code.
 | [20260703](https://developer.joomla.org/security-centre/1057-20260703-core-xss-in-mfa-method-management.html) | Core - XSS in MFA method management | CVE-2026-48949 | Moderate | 4.2.0-5.4.6, 6.0.0-6.1.1 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260702](https://developer.joomla.org/security-centre/1056-20260702-core-incorrect-access-control-in-com-contact-vcf-download.html) | Core - Incorrect Access Control in com_contact vcf download | CVE-2026-48948 | Low | 3.0.0-5.4.6, 6.0.0-6.1.1 | Fixed: EOL plugin 1.1.4 (fork PR #23) |
 | [20260701](https://developer.joomla.org/security-centre/1055-20260701-core-incorrect-access-control-in-com-media-webservice-endpoints.html) | Core - Incorrect Access Control in com_media webservice endpoints | CVE-2026-48947 | Low | 4.1.0-5.4.6, 6.0.0-6.1.1 | To check: range starts after 3.x; look for the same code in Joomla 3 |
-| [20260520](https://developer.joomla.org/security-centre/1052-20260520-framework-inadequate-content-filtering-within-the-cleanattributes-filter-code.html) | Framework - Inadequate content filtering within the cleanAttributes filter code | CVE-2026-48905 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.0.11 (fork PR #20) |
-| [20260519](https://developer.joomla.org/security-centre/1051-20260519-framework-inadequate-content-filtering-within-the-checkattribute-filter-code.html) | Framework - Inadequate content filtering within the checkAttribute filter code | CVE-2026-48903 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.0.11 (fork PR #20) |
-| [20260518](https://developer.joomla.org/security-centre/1050-20260518-core-transport-encryption-downgrade-for-password-and-username-reset-links.html) | Core - Transport encryption downgrade for password and username reset links | CVE-2026-48902 | Low | 3.9.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.0.11 (fork PR #20) |
+| [20260520](https://developer.joomla.org/security-centre/1052-20260520-framework-inadequate-content-filtering-within-the-cleanattributes-filter-code.html) | Framework - Inadequate content filtering within the cleanAttributes filter code | CVE-2026-48905 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.1.1 - 1.1.3 (fork PR #20) |
+| [20260519](https://developer.joomla.org/security-centre/1051-20260519-framework-inadequate-content-filtering-within-the-checkattribute-filter-code.html) | Framework - Inadequate content filtering within the checkAttribute filter code | CVE-2026-48903 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.1.1 - 1.1.3 (fork PR #20) |
+| [20260518](https://developer.joomla.org/security-centre/1050-20260518-core-transport-encryption-downgrade-for-password-and-username-reset-links.html) | Core - Transport encryption downgrade for password and username reset links | CVE-2026-48902 | Low | 3.9.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.1.1 - 1.1.3 (fork PR #20) |
 | [20260517](https://developer.joomla.org/security-centre/1049-20260517-core-incorrect-cache-key-construction-for-inputfilter-objects.html) | Core - Incorrect Cache Key Construction for InputFilter objects | CVE-2026-48901 | Low | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260516](https://developer.joomla.org/security-centre/1048-20260516-core-incorrect-access-control-in-com-scheduler.html) | Core - Incorrect Access Control in com_scheduler | CVE-2026-48900 | Low | 4.1.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260515](https://developer.joomla.org/security-centre/1047-20260515-core-incorrect-access-control-in-sample-data-plugins.html) | Core - Incorrect Access Control in sample data plugins | CVE-2026-48899 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
@@ -117,18 +121,18 @@ Joomla 3's code.
 | [20260512](https://developer.joomla.org/security-centre/1044-20260512-core-mfa-authentication-bypass.html) | Core - MFA Authentication Bypass | CVE-2026-48897 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260511](https://developer.joomla.org/security-centre/1043-20260511-core-mfa-authentication-bypass.html) | Core - MFA Authentication Bypass | CVE-2026-48896 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260510](https://developer.joomla.org/security-centre/1042-20260510-core-path-traversal-in-com-media-webservice-endpoint.html) | Core - Path traversal in com_media webservice endpoint | CVE-2026-40384 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
-| [20260509](https://developer.joomla.org/security-centre/1041-20260509-core-lfi-in-htmlview-layout-parameter.html) | Core - LFI in HTMLView layout parameter | CVE-2026-40383 | High | 3.2.1-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.0.11 (fork PR #20) |
+| [20260509](https://developer.joomla.org/security-centre/1041-20260509-core-lfi-in-htmlview-layout-parameter.html) | Core - LFI in HTMLView layout parameter | CVE-2026-40383 | High | 3.2.1-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.1.1 - 1.1.3 (fork PR #20) |
 | [20260508](https://developer.joomla.org/security-centre/1040-20260508-core-improper-access-check-in-com-config-webservice-endpoints.html) | Core - Improper access check in com_config webservice endpoints | CVE-2026-35223 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260507](https://developer.joomla.org/security-centre/1039-20260507-core-authenticated-blind-sqli-in-com-tags.html) | Core - Authenticated blind SQLi in com_tags | CVE-2026-352212 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260506](https://developer.joomla.org/security-centre/1038-20260506-core-authenticated-blind-sqli-in-com-finder.html) | Core - Authenticated blind SQLi in com_finder | CVE-2026-35221 | Moderate | 5.4.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260505](https://developer.joomla.org/security-centre/1037-20260505-core-csrf-in-user-activation-endpoint.html) | Core - CSRF in user activation endpoint | CVE-2026-35220 | Moderate | 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260504](https://developer.joomla.org/security-centre/1036-20260504-core-xss-in-readmore-links.html) | Core - XSS in readmore links | CVE-2026-30895 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
-| [20260503](https://developer.joomla.org/security-centre/1035-20260503-core-xss-in-com-contenthistory.html) | Core - XSS in com_contenthistory | CVE-2026-30894 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.0.11 (fork PR #20) |
+| [20260503](https://developer.joomla.org/security-centre/1035-20260503-core-xss-in-com-contenthistory.html) | Core - XSS in com_contenthistory | CVE-2026-30894 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.1.1 - 1.1.3 (fork PR #20) |
 | [20260502](https://developer.joomla.org/security-centre/1034-20260502-core-xss-in-com-associations.html) | Core - XSS in com_associations | CVE-2026-25901 | Moderate | 4.0.0-5.4.5, 6.0.0-6.1.0 | To check: range starts after 3.x; look for the same code in Joomla 3 |
-| [20260501](https://developer.joomla.org/security-centre/1033-20260501-core-xss-in-feed-modules.html) | Core - XSS in feed modules | CVE-2026-25900 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.0.11 (fork PR #20) |
-| [20260301](https://developer.joomla.org/security-centre/1027-20260301-core-acl-hardening-in-com-ajax.html) | Core - ACL hardening in com_ajax | CVE-2026-21629 | Low | 3.0.0-5.4.3, 6.0.0-6.0.3 | Fixed: EOL plugin 1.0.10 (fork PR #18) |
+| [20260501](https://developer.joomla.org/security-centre/1033-20260501-core-xss-in-feed-modules.html) | Core - XSS in feed modules | CVE-2026-25900 | Moderate | 3.0.0-5.4.5, 6.0.0-6.1.0 | Fixed: EOL plugin 1.1.1 - 1.1.3 (fork PR #20) |
+| [20260301](https://developer.joomla.org/security-centre/1027-20260301-core-acl-hardening-in-com-ajax.html) | Core - ACL hardening in com_ajax | CVE-2026-21629 | Low | 3.0.0-5.4.3, 6.0.0-6.0.3 | Fixed: EOL plugin 1.1.0 (fork PR #18) |
 | [20260302](https://developer.joomla.org/security-centre/1028-20260302-core-sql-injection-in-com-content-articles-webservice-endpoint.html) | Core - SQL injection in com_content articles webservice endpoint | CVE-2026-21630 | Low | 4.0.0-5.4.3, 6.0.0-6.0.3 | To check: range starts after 3.x; look for the same code in Joomla 3 |
-| [20260303](https://developer.joomla.org/security-centre/1029-20260303-core-xss-vector-in-com-associations-comparison-view.html) | Core - XSS vector in com_associations comparison view | CVE-2026-21631 | Moderate | 4.0.0-5.4.3, 6.0.0-6.0.3 | Fixed: EOL plugin 1.0.10 (fork PR #18) |
+| [20260303](https://developer.joomla.org/security-centre/1029-20260303-core-xss-vector-in-com-associations-comparison-view.html) | Core - XSS vector in com_associations comparison view | CVE-2026-21631 | Moderate | 4.0.0-5.4.3, 6.0.0-6.0.3 | Fixed: EOL plugin 1.1.0 (fork PR #18) |
 | [20260304](https://developer.joomla.org/security-centre/1030-20260304-core-xss-vectors-in-various-article-title-outputs.html) | Core - XSS vectors in various article title outputs | CVE-2026-21632 | Moderate | 4.0.0-5.4.3, 6.0.0-6.0.3 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260305](https://developer.joomla.org/security-centre/1031-20260305-core-arbitrary-file-deletion-in-com-joomlaupdate.html) | Core - Arbitrary file deletion in com_joomlaupdate | CVE-2026-23898 | High | 4.0.0-5.4.3, 6.0.0-6.0.3 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20260306](https://developer.joomla.org/security-centre/1032-20260306-core-improper-access-check-in-webservice-endpoints.html) | Core - Improper access check in webservice endpoints | CVE-2026-23899 | High | 4.0.0-5.4.3, 6.0.0-6.0.3 | To check: range starts after 3.x; look for the same code in Joomla 3 |
@@ -151,7 +155,7 @@ Joomla 3's code.
 | [20240705](https://developer.joomla.org/security-centre/939-20240705-core-xss-in-com-fields-default-field-value.html) | Core - XSS in com_fields default field value | CVE-2024-26278 | Moderate | 3.7.0-3.10.15-elts, 4.0.0-4.4.5, 5.0.0-5.1.1 | Fixed: EOL plugin 1.0.5 (fork PR #5) |
 | [20240704](https://developer.joomla.org/security-centre/938-20240704-core-xss-in-wrapper-extensions.html) | Core - XSS in Wrapper extensions | CVE-2024-26279 | Moderate | 3.0.0-3.10.15-elts, 4.0.0-4.4.5, 5.0.0-5.1.1 | Fixed: EOL plugin 1.0.5 (fork PR #5) |
 | [20240703](https://developer.joomla.org/security-centre/937-20240703-core-xss-in-stringhelper-truncate-method.html) | Core - XSS in StringHelper::truncate method | CVE-2024-21731 | Moderate | 3.0.0-3.10.15-elts, 4.0.0-4.4.5, 5.0.0-5.1.1 | Fixed: EOL plugin 1.0.5 (fork PR #5) |
-| [20240702](https://developer.joomla.org/security-centre/936-20240702-core-self-xss-in-fancyselect-list-field-layout.html) | Core - Self-XSS in fancyselect list field layout | CVE-2024-21730 | Low | 4.0.0-4.4.5, 5.0.0-5.1.1 | Fixed: EOL plugin 1.0.9 (fork PR #14) |
+| [20240702](https://developer.joomla.org/security-centre/936-20240702-core-self-xss-in-fancyselect-list-field-layout.html) | Core - Self-XSS in fancyselect list field layout | CVE-2024-21730 | Low | 4.0.0-4.4.5, 5.0.0-5.1.1 | Not applicable: Joomla 3 has no fancy-select layout. (The EOL plugin's README labels its CVE-2024-40747 fix, 20250101, as 20240702.) |
 | [20240701](https://developer.joomla.org/security-centre/935-20240701-core-xss-in-accessible-media-selection-field.html) | Core - XSS in accessible media selection field | CVE-2024-21729 | Moderate | 4.0.0-4.4.5, 5.0.0-5.1.1 | To check: range starts after 3.x; look for the same code in Joomla 3 |
 | [20240205](https://developer.joomla.org/security-centre/929-20240205-core-inadequate-content-filtering-within-the-filter-code.html) | Core - Inadequate content filtering within the filter code | CVE-2024-21726 | Moderate | 3.7.0-3.10.14-elts, 4.0.0-4.4.2, 5.0.0-5.0.2 | Fixed: EOL plugin 1.0.0 - 1.0.4 (fork PR #5) |
 | [20240204](https://developer.joomla.org/security-centre/928-20240204-core-xss-in-mail-address-outputs.html) | Core - XSS in mail address outputs | CVE-2024-21725 | High | 4.0.0-4.4.2, 5.0.0-5.0.2 | To check: range starts after 3.x; look for the same code in Joomla 3 |
@@ -166,7 +170,7 @@ From `composer audit --locked --no-dev` on 31 October 2026.
 
 | Package | Advisory | Problem | 3.11.x (`3.10-dev`) | 3.12 |
 |---|---|---|---|---|
-| joomla/filter 1.x | CVE-2025-54476 (PKSA-5x9t-bkbj-vmgp) | XSS through the input filter | Fixed in the `j3_filter` fork (fork PR #11); Composer still reports it because the version number is 1.x | Same; listed under `audit.ignore` |
+| joomla/filter 1.x | CVE-2025-54476 (PKSA-5x9t-bkbj-vmgp) | XSS through the input filter | Fixed by fork PR #11 (3.11.10, an edit in `libraries/vendor`), and in the `j3_filter` fork from 3.11.11; Composer still reports it because the version number is 1.x | Same; listed under `audit.ignore` |
 | paragonie/random_compat 1.x | PKSA-cncr-q695-v65g | Insecure CSPRNG fallback (`openssl_random_pseudo_bytes()`) | Not reachable on PHP 7 and later, which have `random_bytes()` and never load the fallback | Fixed: 2.0.21 |
 | paragonie/sodium_compat 1.17.1 | CVE-2025-69277 (PKSA-bjyb-w14t-61js), PKSA-32g2-byr9-drtw, PKSA-8x19-j2j3-bn67 | Incomplete input checks in `crypto_box` and Ed25519 point validation | Open: fixed only in 2.x, which needs PHP 8.3 and 64-bit PHP | Fixed: 2.5.2 ([plan](todo/sodium-compat.md)) |
 | symfony/yaml 2.8.52 | CVE-2026-45304, CVE-2026-45305, CVE-2026-45133, CVE-2026-109413 | Parser denial of service | Open: fixed only in 5.4 and later | Fixed: 7.4.22 ([plan](todo/symfony-yaml.md)) |
