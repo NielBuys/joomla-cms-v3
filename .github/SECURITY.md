@@ -20,7 +20,9 @@ until a fix and an advisory are published.
 
 If you are not sure whether an issue is already public or already fixed in this fork, report it
 privately anyway. The issues already checked are listed under
-[Known advisories](#known-advisories-and-their-status-in-this-fork) below.
+[Known advisories](#known-advisories-and-their-status-in-this-fork) below; the advisories of each
+bundled library are listed one by one in the library's file in [docs/todo](../docs/todo/README.md),
+linked from there.
 
 ### What to include
 
@@ -209,37 +211,36 @@ From the Packagist security-advisories API for every package in `composer.lock` 
 2026 (the data `composer audit` uses), for `3.12-dev` after 3.12.5. Packages whose advisories all
 cover only versions older than any release of the fork has shipped are left out.
 
-| Package | Advisory | Status |
+| Package | Advisories | Status |
 |---|---|---|
 | `phpmailer/phpmailer` 7.4.1 | Eight advisories published 4 December 2026, all fixed in 7.4.0 ([release](https://github.com/PHPMailer/PHPMailer/releases/tag/v7.4.0)): header injection through `Priority`, `DKIM_*` and MIME part `type` (GHSA-m63c-qqvj-57cp, GHSA-69mx-xjj2-3m35, GHSA-6p6c-7gc2-3mpg); UTF-8 IDN domains punycoded with the wrong charset, so mail can go to a different domain (GHSA-jr68-w5cp-4rp7); address-list injection through display names in SMTPUTF8 mode with the `mail`, `sendmail` and `qmail` transports (GHSA-wpxm-6j67-ccr4); unescaped backslashes in attachment names (GHSA-jqw7-rprw-3x24); STARTTLS buffered data (GHSA-48ww-9fvv-776g); ReDoS in `html2text()` (GHSA-8pm4-gwh7-hq8h) | ✅ **Fixed in the release after 3.12.5**: updated from 7.1.1 to 7.4.1 (the 7.4.0 code with corrected version constants), and `composer.json` now requires `^7.4.1`. 3.12.0 to 3.12.5 ship the affected 7.1.1. 3.11.x bundles PHPMailer 5.2.28+joomla1, which has not been checked against these advisories. Core code does not set `Priority` or the `DKIM_*` properties and does not call `html2text()`, but extensions can |
 | `joomla/filter` 1.4.10 (the fork's `j3_filter`) | CVE-2025-54476 (PKSA-5x9t-bkbj-vmgp) | ✅ Fixed in the fork (3.11.10; `j3_filter` from 3.11.11). Composer still reports it because the version is 1.x; listed under `audit.ignore` in `composer.json` |
 | `joomla/filter` 1.4.10 | CVE-2026-92231 ([20260915]), CVE-2026-129395 ([20261158]): JSST announcements, not listed by Packagist for `joomla/filter` | ✅ Fixed in 1.4.10 (3.12.2) |
-| `paragonie/sodium_compat` 2.5.2 | CVE-2025-69277 (PKSA-bjyb-w14t-61js), PKSA-32g2-byr9-drtw, PKSA-8x19-j2j3-bn67 | ✅ Fixed in 3.12.0 (PR #39). 3.11.x ships 1.17.1, which is affected; 2.x needs 64-bit PHP 8.1 or later, and 3.11.x still supports PHP 8.0 and 32-bit PHP |
-| `symfony/yaml` 7.4.25 | CVE-2026-45304, CVE-2026-45305, CVE-2026-45133, CVE-2026-109413 | ✅ Fixed in 3.12.0 (7.4.22, PR #40). 3.11.x ships 2.8.52, which is affected |
-| `symfony/yaml` 7.4.25 | CVE-2026-123792 | ✅ Fixed in 3.12.2 (PR #51) |
-| `paragonie/random_compat` | PKSA-cncr-q695-v65g (insecure CSPRNG fallback, 1.x) | ✅ 3.12 ships 2.0.21. 3.11.x ships 1.x, where the fallback is never loaded on PHP 7 and later, which have `random_bytes()` |
+| `paragonie/sodium_compat` 2.5.2 | 3: CVE-2025-69277, PKSA-8x19-j2j3-bn67, PKSA-32g2-byr9-drtw | ✅ All fixed in 3.12.0 (PR #39). Details in [docs/todo/sodium-compat.md](../docs/todo/sodium-compat.md) |
+| `symfony/yaml` 7.4.25 | 5: CVE-2026-45304, CVE-2026-45305, CVE-2026-45133, CVE-2026-109413, CVE-2026-123792 | ✅ All fixed: four in 3.12.0 (PR #40), CVE-2026-123792 in 3.12.2 (PR #51). Details in [docs/todo/symfony-yaml.md](../docs/todo/symfony-yaml.md) |
+| `paragonie/random_compat` | PKSA-cncr-q695-v65g (insecure CSPRNG fallback through `openssl_random_pseudo_bytes()`, 1.x) | ✅ 3.12 ships 2.0.21. 3.11.x ships 1.x, where the fallback is never loaded on PHP 7 and later, which have `random_bytes()` |
 
 Composer also reports `pear/cache_lite` as abandoned on 3.12; there is no advisory for it.
 
 ### Bundled JavaScript libraries
 
 From the GitHub Advisory Database (npm) on 15 December 2026, for the versions `3.12-dev` ships.
-Withdrawn advisories are left out. The per-advisory details are in
-[docs/security-advisory-audit.md](../docs/security-advisory-audit.md#javascript-libraries).
+Two are filed differently: Chosen's advisory under the Composer package `harvesthq/chosen`, and two
+of MooTools' under npm `mootools` 1.5.2, its last version on npm. Withdrawn advisories are left out. Each library's advisories, one by one,
+are in the "Advisories" section of its file in [docs/todo](../docs/todo/README.md).
 
-| Library | Advisories | Status |
-|---|---|---|
-| jQuery 1.12.4 (Joomla build) | 4 | ✅ All patched (see "Inherited" above). Scanners that read only the version still flag it |
-| jQuery Migrate 1.4.1 | None | No action |
-| jQuery UI 1.9.2 (core and sortable only) | 7 | ✅ CVE-2021-41184 patched. CVE-2010-5312, CVE-2012-6662, CVE-2016-7103, CVE-2021-41182, CVE-2021-41183, CVE-2022-31160: not applicable, those widgets are not shipped |
-| Bootstrap 2.3.2 | 7 | ✅ Fixed or patched (see above). CVE-2018-14041 is listed for Bootstrap 3 and 4 only; its class of flaw in 2.3.2's scrollspy is fixed in 3.11.19. CVE-2018-20676 and CVE-2018-20677: not applicable, 2.3.2 has no such options. CVE-2024-6484: withdrawn as "not a security issue" |
-| TinyMCE 4.5.12 ("Editor - TinyMCE 4") | 19 | ⚠️ **Mostly open.** CVE-2026-47761 fixed in 3.11.19. CVE-2026-47759, CVE-2026-47762 and CVE-2024-38357 are not reachable through filtered content. The other 15 are open: no 4.x release fixes them. See TinyMCE 8 below and "Differences from upstream kept on purpose" |
-| TinyMCE 8.11.1 ("Editor - TinyMCE 8") | None | Opt-in from 3.12.4; the default editor of new installations from 3.12.5 |
-| MooTools Core and More 1.6.0 | CVE-2021-23432, CVE-2021-20088, CVE-2021-32821 (osv.dev) | ✅ Patched in 3.12.4 |
-| Chosen 1.8.7 | None (CVE-2018-25050 affects versions before 1.8.7) | ✅ Updated from 1.6.2 in 3.12.5 |
-| CodeMirror 5.65.21 | None (CVE-2020-7760 was fixed in 5.58.2) | ✅ Updated from 5.60.0 in 3.12.4 |
-| CodeMirror 6 (`@codemirror/*` packages in "Editor - CodeMirror 6") | None | Opt-in from 3.12.4 |
-| punycode.js 1.4.1, html5shiv 3.7.3 | None | No action |
+| Library | Advisories | Status | Details |
+|---|---|---|---|
+| jQuery 1.12.4 (Joomla build) | 4 | ✅ All patched (inherited). Scanners that read only the version still flag it | [jquery.md](../docs/todo/jquery.md#advisories) |
+| jQuery Migrate 1.4.1 | None | No action | [jquery.md](../docs/todo/jquery.md#advisories) |
+| jQuery UI 1.9.2 (core and sortable only) | 7 | ✅ 1 patched (inherited); 6 not applicable, their widgets are not shipped | [jquery.md](../docs/todo/jquery.md#advisories) |
+| Bootstrap 2.3.2 | 7, plus 2 that scanners report | ✅ 4 fixed in 3.11.19, 1 inherited, 2 not applicable; CVE-2018-14041's class of flaw fixed in 3.11.19, CVE-2024-6484 withdrawn | [bootstrap.md](../docs/todo/bootstrap.md#advisories) |
+| TinyMCE 4.5.12 ("Editor - TinyMCE 4") | 19 | ⚠️ **15 open**: no 4.x release fixes them. 1 fixed (3.11.19), 3 not reachable through filtered content. See "Differences from upstream kept on purpose" | [tinymce.md](../docs/todo/tinymce.md#advisories) |
+| TinyMCE 8.11.1 ("Editor - TinyMCE 8") | None | Opt-in from 3.12.4; the default editor of new installations from 3.12.5 | [tinymce.md](../docs/todo/tinymce.md#advisories) |
+| MooTools Core and More 1.6.0 (`media/system/js`) | 3 | ✅ All patched in 3.12.4 | [mootools.md](../docs/todo/mootools.md#advisories) |
+| Chosen 1.8.7 | None | ✅ Updated from 1.6.2 in 3.12.5, which fixed CVE-2018-25050 | [chosen.md](../docs/todo/chosen.md#advisories) |
+| CodeMirror 5.65.21, and CodeMirror 6 in "Editor - CodeMirror 6" | None | ✅ Updated from 5.60.0 in 3.12.4; CodeMirror 6 opt-in from 3.12.4 | [codemirror.md](../docs/todo/codemirror.md) |
+| punycode.js 1.4.1 (`media/system/js/punycode*.js`), html5shiv 3.7.3 (`media/jui/js/html5.js`) | None | No action | |
 
 ### Not applicable to this fork
 
@@ -276,7 +277,7 @@ with the libraries' current releases will find these; the reason is recorded her
 | Area | Difference | Why it is kept |
 |---|---|---|
 | Library version numbers | jQuery 1.12.4, Bootstrap 2.3.2, MooTools 1.6.0 and `joomla/filter` 1.x keep their old version numbers but carry security patches, so scanners that read only the version report advisories that are fixed. | Newer major versions change the APIs that templates and extensions use (see [docs/todo/README.md](../docs/todo/README.md)). The patches are marked "Modified by Joomla" or "Modified by Joomla 3 fork" in the files; MooTools lists them in `media/system/js/SECURITY-PATCHES.txt`; `joomla/filter` is listed under `audit.ignore` in `composer.json`. |
-| TinyMCE 4 on existing sites | An update does not switch an existing site from TinyMCE 4 to TinyMCE 8; only new installations (from 3.12.5) default to TinyMCE 8. TinyMCE 4.5.12's open advisories remain on sites that keep it. | Add-ons written for TinyMCE 4 do not work in TinyMCE 8, so switching is the site's choice: enable "Editor - TinyMCE 8" and choose it in Global Configuration. The input filter blocks the TinyMCE 4 advisories marked "not reachable" above, but not the open ones. |
+| TinyMCE 4 on existing sites | An update does not switch an existing site from TinyMCE 4 to TinyMCE 8; only new installations (from 3.12.5) default to TinyMCE 8. TinyMCE 4.5.12's open advisories remain on sites that keep it. | Add-ons written for TinyMCE 4 do not work in TinyMCE 8, so switching is the site's choice: enable "Editor - TinyMCE 8" and choose it in Global Configuration. The input filter blocks the TinyMCE 4 advisories marked "not reachable" in [tinymce.md](../docs/todo/tinymce.md#advisories), but not the open ones. |
 
 ### Development dependencies
 

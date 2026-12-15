@@ -1,7 +1,7 @@
 # MooTools 1.6.0: status and mitigation
 
 **Status:** the three advisories are patched in the bundled copy (plan steps 1, 2 and the patch
-list in step 5). Steps 3 and 4 and the release note are still open. Independent of the PHP
+list in step 5), released in 3.12.4 (PR #56). Steps 3 and 4 are still open. Independent of the PHP
 minimum.
 
 ## Current state
@@ -16,16 +16,21 @@ Official Joomla 3 shipped 1.4.5. The fork moved to 1.6.0 because 1.4.5 broke Goo
 1.6.0, from January 2016, is the **last MooTools release**. The project is no longer maintained, and
 there is no newer version to upgrade to.
 
-## Known advisories
+## Advisories
 
+Checked against the GitHub Advisory Database on 15 December 2026. It lists CVE-2021-20088 for npm
+`mootools-more` 1.6.0, and CVE-2021-23432 and CVE-2021-32821 for npm `mootools` up to 1.5.2. 1.6.0
+was never published as npm `mootools` (its last version there is 1.5.2), so a search for
+`mootools@1.6.0` finds neither of those two; search `mootools@1.5.2` instead.
 All three advisories affect every MooTools version, including 1.6.0. None has a fixed release, and
-none will get one. The fork's patches are listed in `media/system/js/SECURITY-PATCHES.txt`.
+none will get one. The fork patched all three in 3.12.4 (PR #56); the patches are listed in
+`media/system/js/SECURITY-PATCHES.txt`, for anyone whose scanner still reports "MooTools 1.6.0".
 
 | Advisory | Problem | Severity | Upstream status |
 |---|---|---|---|
 | [CVE-2021-23432](https://osv.dev/vulnerability/CVE-2021-23432) (GHSA-x6hx-7gh3-3q98, [Snyk](https://security.snyk.io/vuln/SNYK-JS-MOOTOOLS-1325536)) | Prototype pollution: untrusted input passed to `Object.merge()` can add properties to `Object.prototype` | Rated differently by different databases, from 5.4 Medium to 9.8 Critical | No fix |
 | [CVE-2021-20088](https://osv.dev/vulnerability/CVE-2021-20088) (GHSA-fw45-938v-p26j) | Prototype pollution in MooTools More: `String.parseQueryString()` with keys such as `__proto__[x]` or `constructor[prototype][x]` writes into `Object.prototype` | High (GitHub) | No fix |
-| [CVE-2021-32821](https://osv.dev/vulnerability/CVE-2021-32821) ([GHSL-2020-345](https://securitylab.github.com/advisories/GHSL-2020-345-redos-mootools)) | Regular expression denial of service (ReDoS) in the CSS selector parser (`Slick.parse`): a crafted selector string can freeze the browser tab | 7.5 High (NVD) | Declared "wontfix" by the maintainer in May 2021 |
+| [CVE-2021-32821](https://osv.dev/vulnerability/CVE-2021-32821) (GHSA-v63q-hgqc-qvpg, [GHSL-2020-345](https://securitylab.github.com/advisories/GHSL-2020-345-redos-mootools)) | Regular expression denial of service (ReDoS) in the CSS selector parser (`Slick.parse`): a crafted selector string can freeze the browser tab | 7.5 High (NVD) | Declared "wontfix" by the maintainer in May 2021 |
 
 All three are client-side. They run in the browser of whoever views the page, not on the server.
 
@@ -116,8 +121,8 @@ plan is to make the bundled copy safe and to stop core loading it where it isn't
 5. **Tell people about it.**
    - DONE: `media/system/js/SECURITY-PATCHES.txt` lists the patches. Scanners will keep
      reporting "MooTools 1.6.0" as vulnerable, so this lets anyone check what the copy contains.
-   - Add a release-note entry. Recommend that extension developers move from MooTools to jQuery or
-     plain JavaScript.
+   - DONE: the 3.12.4 release notes list the three fixes. Still to do: recommend that extension
+     developers move from MooTools to jQuery or plain JavaScript.
 
 ## Testing
 

@@ -5,13 +5,14 @@ sources:
 
 1. [Joomla core and Framework advisories](#joomla-core-and-framework-advisories) from the
    Joomla Security Strike Team (JSST), since Joomla 3 reached end of life.
-2. [PHP packages](#php-packages) in `libraries/vendor`.
-3. [JavaScript libraries](#javascript-libraries) bundled under `media/`.
+2. [PHP packages](#php-packages-and-javascript-libraries) in `libraries/vendor`.
+3. [JavaScript libraries](#php-packages-and-javascript-libraries) bundled under `media/`.
 
-**Last audit:** 31 October 2026, against `3.10-dev` (3.11.x) and the 3.12 branches. The status
-column says where each fix was in the fork on that date. Later changes (3.12.2 to 3.12.5, and the
-sweeps made before each release) are recorded in [SECURITY.md](../.github/SECURITY.md), which has
-the current status of each advisory.
+**Last audit of the JSST table below:** 31 October 2026, against `3.10-dev` (3.11.x) and the 3.12
+branches. Its status column says where each fix was in the fork on that date. Later changes (3.12.2
+to 3.12.5, and the sweeps made before each release) are recorded in
+[SECURITY.md](../.github/SECURITY.md), which has the current status of each advisory, and in the
+library files in [docs/todo](todo/README.md), which carry their own check dates.
 
 The plans for upgrading the bundled libraries are in [docs/todo](todo/README.md). Vulnerabilities
 are reported privately, as described in [SECURITY.md](../.github/SECURITY.md); this file only lists
@@ -46,20 +47,24 @@ advisories that are already public.
 
    Every advisory either has a fix in the fork or an entry under `audit.ignore` in
    `composer.json` that says why.
-4. **JavaScript libraries.** For each library in the table below, list the advisories for the
-   shipped version, for example:
+4. **JavaScript libraries.** For each library listed under "Bundled JavaScript libraries" in
+   [SECURITY.md](../.github/SECURITY.md), list the advisories for the shipped version, for
+   example:
 
    ```bash
    gh api "advisories?ecosystem=npm&affects=bootstrap@2.3.2&per_page=100" --jq '.[] | select(.withdrawn_at == null) | [.cve_id, .ghsa_id, .summary] | @tsv'
    ```
 
-   Also check [osv.dev](https://osv.dev) for libraries the GitHub database does not cover, such
-   as MooTools.
+   Chosen's advisory is filed under the Composer package `harvesthq/chosen`, not npm. MooTools
+   1.6.0 was never published as npm `mootools`, so search `mootools@1.5.2` (and
+   `mootools-more@1.6.0`). Also check [osv.dev](https://osv.dev) for libraries the GitHub
+   database may not cover.
 5. **This fork's own advisories.** List them in the
    [Security tab](https://github.com/NielBuys/joomla-cms-v3/security/advisories) and add them
    to the last table.
-6. Record the result: update the tables and the "Last audit" date above, and the status tables
-   and the sweep log in [SECURITY.md](../.github/SECURITY.md#sweep-log).
+6. Record the result: update the JSST table and the "Last audit" date here, the "Advisories"
+   section of each library's file in [docs/todo](todo/README.md), and the status tables and the
+   sweep log in [SECURITY.md](../.github/SECURITY.md#sweep-log).
 
 ## Joomla core and Framework advisories
 
@@ -164,98 +169,16 @@ compared the fix with Joomla 3's code.
 | [20240201](https://developer.joomla.org/security-centre/925-20240201-core-insufficient-session-expiration-in-mfa-management-views.html) | Core - Insufficient session expiration in MFA management views | CVE-2024-21722 | Low | 3.2.0-3.10.14-elts, 4.0.0-4.4.2, 5.0.0-5.0.2 | Fixed: EOL plugin 1.0.0 - 1.0.4 (fork PR #5) |
 | [20231101](https://developer.joomla.org/security-centre/919-20231101-core-exposure-of-environment-variables.html) | Core - Exposure of environment variables | CVE-2023-40626 | High | 1.6.0-4.4.0, 5.0.0 | Fixed: EOL plugin 1.0.0 - 1.0.4 (fork PR #5) |
 
-## PHP packages
+## PHP packages and JavaScript libraries
 
-From `composer audit --locked --no-dev` on 31 October 2026.
-
-| Package | Advisory | Problem | 3.11.x (`3.10-dev`) | 3.12 |
-|---|---|---|---|---|
-| joomla/filter 1.x | CVE-2025-54476 (PKSA-5x9t-bkbj-vmgp) | XSS through the input filter | Fixed by fork PR #11 (3.11.10, an edit in `libraries/vendor`), and in the `j3_filter` fork from 3.11.11; Composer still reports it because the version number is 1.x | Same; listed under `audit.ignore` |
-| paragonie/random_compat 1.x | PKSA-cncr-q695-v65g | Insecure CSPRNG fallback (`openssl_random_pseudo_bytes()`) | Not reachable on PHP 7 and later, which have `random_bytes()` and never load the fallback | Fixed: 2.0.21 |
-| paragonie/sodium_compat 1.17.1 | CVE-2025-69277 (PKSA-bjyb-w14t-61js), PKSA-32g2-byr9-drtw, PKSA-8x19-j2j3-bn67 | Incomplete input checks in `crypto_box` and Ed25519 point validation | Open: fixed only in 2.x, which needs PHP 8.3 and 64-bit PHP | Fixed: 2.5.2 ([plan](todo/sodium-compat.md)) |
-| symfony/yaml 2.8.52 | CVE-2026-45304, CVE-2026-45305, CVE-2026-45133, CVE-2026-109413 | Parser denial of service | Open: fixed only in 5.4 and later | Fixed: 7.4.22 ([plan](todo/symfony-yaml.md)) |
-
-Composer also reports `pear/cache_lite` as abandoned on 3.12; there is no advisory for it.
-
-## JavaScript libraries
-
-From the GitHub Advisory Database (npm) on 31 October 2026, for the versions `3.10-dev` ships.
-Withdrawn advisories are left out; duplicate GitHub entries are merged into the CVE they repeat.
-
-### jQuery 1.12.4 (`media/jui/js/jquery.js`)
-
-Joomla's own build of 1.12.4 carries patches, marked "Modified by Joomla" in the file header.
-
-| Advisory | Problem | Status |
-|---|---|---|
-| CVE-2015-9251 (GHSA-rmxg-73gg-4p98) | Cross-domain AJAX responses run as script | Fixed: Joomla patch (gh-2432) |
-| CVE-2019-11358 (GHSA-6c3j-c64m-qhgq) | Prototype pollution in `jQuery.extend` | Fixed: Joomla patch (jquery/jquery#4333) |
-| CVE-2020-11022 (GHSA-gxr4-xjj5-5px2) | XSS in `htmlPrefilter` | Fixed: Joomla patch (CMS issue 28948) |
-| CVE-2020-11023 (GHSA-jpcq-cgw6-v4j6) | XSS in `htmlPrefilter` with `<option>` | Fixed: Joomla patch (CMS issue 28948) |
-
-Scanners that only read the version number still flag the file. The plan to move to jQuery 3 is
-in [todo/jquery.md](todo/jquery.md).
-
-### jQuery Migrate 1.4.1 and jQuery UI 1.9.2
-
-The GitHub database has no advisories for jQuery Migrate 1.4.1. Note that Migrate 1.x parses
-loosely formed HTML strings, which made the Bootstrap scrollspy issue below reachable.
-
-Joomla ships only the jQuery UI core and sortable widgets (`jquery.ui.core.js`,
-`jquery.ui.sortable.js`).
-
-| Advisory | Problem | Status |
-|---|---|---|
-| CVE-2021-41184 (GHSA-gpqq-952q-5327) | XSS in the `of` option of `.position()` | Fixed: Joomla patch (#37308) |
-| CVE-2010-5312, CVE-2012-6662, CVE-2016-7103, CVE-2021-41182, CVE-2021-41183, CVE-2022-31160 | XSS in the dialog, tooltip, datepicker and checkboxradio widgets | Not applicable: those widgets are not shipped |
-
-### Bootstrap 2.3.2 (`media/jui/js/bootstrap.js`)
-
-| Advisory | Problem | Status |
-|---|---|---|
-| CVE-2019-8331 (GHSA-9v3m-8fp8-mj99) | XSS in tooltip and popover HTML and templates | Fixed in 3.11.19 (GHSA-w685-q8vw-wwp3) |
-| CVE-2018-14040 (GHSA-3wqf-4x89-9g79) | XSS in collapse `data-parent` | Fixed in 3.11.19 (GHSA-w685-q8vw-wwp3) |
-| CVE-2018-14042 (GHSA-7mvr-5x2g-wfc8) | XSS in tooltip `data-container` | Fixed in 3.11.19 (GHSA-w685-q8vw-wwp3) |
-| CVE-2024-6485 (GHSA-vxmc-5x29-h64v) | XSS in button `data-loading-text` | Fixed in 3.11.19 (GHSA-w685-q8vw-wwp3) |
-| CVE-2016-10735 (GHSA-4p24-vmcr-4gqj) | XSS in `data-target` (alert, collapse, dropdown, tab, modal, carousel) | Fixed: Joomla's build already uses `$(document).find()` |
-| CVE-2018-20676 (GHSA-3mgp-fx93-9xv5) | XSS in tooltip `data-viewport` | Not applicable: 2.3.2's tooltip has no `viewport` option |
-| CVE-2018-20677 (GHSA-ph58-4vrj-w6hr) | XSS in affix `target` | Not applicable: 2.3.2's affix has no `target` option |
-| CVE-2018-14041 | XSS in scrollspy `data-target` | Not listed for 2.x, but reachable with jQuery Migrate; fixed in 3.11.19 (GHSA-w685-q8vw-wwp3) |
-| CVE-2024-6484 | Carousel `data-slide` | Withdrawn as "not a security issue"; scanners still list it |
-
-GHSA-w685-q8vw-wwp3 also fixes the typeahead data-api and modal `remote`, which have no CVE. The
-plan is in [todo/bootstrap.md](todo/bootstrap.md).
-
-### TinyMCE 4.5.12 (`media/editors/tinymce`)
-
-No 4.x release fixes these; the full fix is the upgrade planned in [todo/tinymce.md](todo/tinymce.md).
-
-| Advisory | Problem | Status |
-|---|---|---|
-| CVE-2026-47761 (GHSA-vg35-5wq7-3x7w) | XSS through media plugin `data-mce-*` placeholders | Fixed in 3.11.19 (GHSA-w685-q8vw-wwp3): the input filter removes `data-mce-*` and the media plugin is hardened |
-| CVE-2026-47759 (GHSA-q742-qvgc-gc2f) | XSS through `data-mce-` prefixed `src`, `href`, `style` | Not reachable through filtered content: the input filter removes them (from 3.11.19) |
-| CVE-2026-47762 (GHSA-v98h-vmpc-fpqv) | XSS through forged `mce:protected` comments | Not reachable through filtered content: checked against the input filter on 31 October 2026 |
-| CVE-2024-38357 (GHSA-w9jx-4g6g-rp7x) | XSS through `noscript` elements | Not reachable through filtered content: checked against the input filter on 31 October 2026 |
-| CVE-2024-38356 (GHSA-9hcv-j9pv-qmph) | XSS through `noneditable_regexp` | Open; needs a site setting to be exploitable |
-| CVE-2024-29203 (GHSA-438c-3975-5x3f) | XSS in iframe handling | Open |
-| CVE-2024-29881 (GHSA-5359-pvf2-pw78) | XSS through external SVG files in `object`/`embed` | Open |
-| CVE-2023-48219 (GHSA-v626-r774-j7f8) | Mutation XSS through special characters in unescaped text | Open |
-| CVE-2023-45819 (GHSA-hgqx-r2hp-jr38) | XSS in `notificationManager.open` | Open |
-| CVE-2023-45818 (GHSA-v65r-p3vv-jjfv) | Mutation XSS in undo/redo, `getContent` and autosave | Open |
-| CVE-2022-23494 (GHSA-gg8r-xjwq-4w92) | XSS in alerts | Open |
-| CVE-2024-21908, CVE-2024-21910, CVE-2024-21911, GHSA-5vm8-hhgr-jcjp | XSS in the core and plugins | Open |
-| CVE-2020-12648, CVE-2020-17480, CVE-2019-1010091 | XSS in older releases' content handling | Open |
-| GHSA-h96f-fc7c-9r55 | ReDoS in the codesample plugin | Open; low severity |
-
-### Other libraries
-
-| Library | Version | Advisories | Status |
-|---|---|---|---|
-| MooTools Core and More (`media/system/js`) | 1.6.0, the last release | CVE-2021-23432 (prototype pollution), CVE-2021-32821 (ReDoS) | Open; plan in [todo/mootools.md](todo/mootools.md). The GitHub database does not list MooTools; see osv.dev |
-| CodeMirror (`media/editors/codemirror`) | 5.60.0 | None for 5.60.0; CVE-2020-7760 was fixed in 5.58.2 | No action; plan in [todo/codemirror.md](todo/codemirror.md) |
-| Chosen (`media/jui/js/chosen.jquery.js`) | 1.6.2 | None found | No action |
-| punycode.js (`media/system/js/punycode*.js`) | 1.4.1 | None found | No action |
-| html5shiv (`media/jui/js/html5.js`) | 3.7.3 | None found | No action |
+The advisories of each bundled library, and their status in the fork, are kept in the
+"Advisories" section of the library's own file in [docs/todo](todo/README.md):
+[jquery.md](todo/jquery.md) (with jQuery Migrate and jQuery UI), [bootstrap.md](todo/bootstrap.md),
+[tinymce.md](todo/tinymce.md), [mootools.md](todo/mootools.md), [chosen.md](todo/chosen.md),
+[codemirror.md](todo/codemirror.md), [sodium-compat.md](todo/sodium-compat.md) and
+[symfony-yaml.md](todo/symfony-yaml.md). Packages without a file of their own (PHPMailer,
+`joomla/filter`, `paragonie/random_compat`, punycode.js and html5shiv) are listed directly in
+[SECURITY.md](../.github/SECURITY.md), which also has one summary row for every library.
 
 ## This fork's own advisories
 

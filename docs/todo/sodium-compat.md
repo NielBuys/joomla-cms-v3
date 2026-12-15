@@ -1,6 +1,19 @@
 # Upgrade paragonie/sodium_compat 1.17.1 to the latest 2.x
 
-**Status:** done on the `tasks/upgrade-sodium-compat` branch, for release 3.12: sodium_compat 2.5.2.
+**Status:** done in 3.12.0 (PR #39): sodium_compat 2.5.2.
+
+**Advisories**, from the Packagist security-advisories API (the data `composer audit` uses) on 15
+December 2026:
+
+| Advisory | Problem | Fixed upstream | Status in the fork |
+|---|---|---|---|
+| CVE-2025-69277 (PKSA-bjyb-w14t-61js, GHSA-mrfv-m5wm-5w6w) | `crypto_box` and related functions did not reject public keys outside the prime-order subgroup | 1.24.0, 2.5.0 | Fixed in 3.12.0 (2.5.2) |
+| PKSA-8x19-j2j3-bn67 | Missing check that a point is on the prime subgroup for Edwards25519 | 1.24.0, 2.5.0 | Fixed in 3.12.0 (2.5.2) |
+| PKSA-32g2-byr9-drtw | Incorrect Ed25519 public key validation | 1.24.1, 2.5.1 | Fixed in 3.12.0 (2.5.2) |
+
+3.11.x ships 1.17.1, which is affected by all three; 3.11.x no longer gets security fixes.
+
+**Result:**
 
 - `SodiumCipher` needed no change: 2.x still provides `ParagonIE\Sodium\Compat` (now through Composer's PSR-4
   autoloader instead of `lib/namespaced.php`) and every method it calls.
@@ -23,7 +36,8 @@ The plan below is kept for reference.
 not check that a public key lies in the prime-order subgroup.
 
 - Fixed in 1.24.0 on the 1.x line, and in 2.5.0 on the 2.x line.
-- Later releases added further checks under a separate advisory (GHSA-733q-f2wq-9c8w).
+- Later releases added further checks under separate advisories (PKSA-8x19-j2j3-bn67 and
+  PKSA-32g2-byr9-drtw; see Advisories above).
 
 So take the newest 2.x release, not 2.5.0 exactly.
 

@@ -1,7 +1,7 @@
 # Raise the minimum PHP version to 8.3
 
-**Status:** in progress on the `3.12-dev` branch, which becomes release 3.12. Do this before the other PHP
-library upgrades. The minimum was first planned as 8.1 and was raised to 8.3 before the work started.
+**Status:** done in 3.12.0, on the `3.12-dev` branch. It came before the other PHP library
+upgrades. The minimum was first planned as 8.1 and was raised to 8.3 before the work started.
 
 ## Progress
 
