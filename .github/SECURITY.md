@@ -189,11 +189,6 @@ directly. Fixes released in 3.12.2 and later are not in 3.11.x.
 | 3.12.2 | [GHSA-2p8r-j9pj-753v](https://github.com/NielBuys/joomla-cms-v3/security/advisories/GHSA-2p8r-j9pj-753v) (medium: XSS) | [20260915] (CVE-2026-92231), [20261118] (CVE-2026-127298), [20261119] (CVE-2026-127299), [20261121] (CVE-2026-127301), [20261122] (CVE-2026-127302), [20261123] (CVE-2026-127303), [20261126] (CVE-2026-129363), [20261127] (CVE-2026-129364), [20261128] (CVE-2026-129365), [20261129] (CVE-2026-129366), [20261131] (CVE-2026-129368), [20261152] (CVE-2026-129389) |
 | 3.12.2 | [GHSA-9xhj-44rj-3mfm](https://github.com/NielBuys/joomla-cms-v3/security/advisories/GHSA-9xhj-44rj-3mfm) (medium: access control) | [20260905] (CVE-2026-90915), [20260906] (CVE-2026-90916), [20260907] (CVE-2026-90917), [20261102] (CVE-2026-120654), [20261105] (CVE-2026-120675), [20261108] (CVE-2026-123211), [20261109] (CVE-2026-123212), [20261114] (CVE-2026-127294), [20261115] (CVE-2026-127295), [20261117] (CVE-2026-127297), [20261134] (CVE-2026-129371), [20261135] (CVE-2026-129372), [20261136] (CVE-2026-129373), [20261137] (CVE-2026-129374), [20261142] (CVE-2026-129379), [20261149] (CVE-2026-129386), [20261153] (CVE-2026-129390), [20261155] (CVE-2026-129392) |
 
-EOL plugin 1.1.6 fixed a regression in the plugin's own CVE-2025-54476 backport (an attribute that
-is not valid UTF-8 skipped the checks). The fork's `j3_filter` does not have it:
-`InputFilter::checkAttribute()` treats such a value as unsafe. EOL plugin 1.1.7 contains only
-[20261201], ported in 3.12.2.
-
 ### Fixed in this fork only
 
 No upstream release fixes these, either because the issue is in this fork's own code or because
