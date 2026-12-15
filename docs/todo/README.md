@@ -4,10 +4,13 @@ This folder holds the plans for bringing the third-party libraries bundled with 
 date. The goal is to do it without breaking existing sites, templates or extensions.
 
 **Status:** done: the PHP minimum, sodium_compat and symfony/yaml (3.12.0), the PHP 8.4 deprecations
-on `3.12-dev` (3.12.1), the Bootstrap fixes (3.11.19), the MooTools advisories and CodeMirror
-(3.12.4), TinyMCE 8 as an opt-in editor (3.12.4) and the default of new installations (3.12.5), and
-Chosen (3.12.5). Still open: jQuery, the PHP 8.4 deprecations on `3.10-dev`, steps 3 and 4 of the
-MooTools plan, and the future of the TinyMCE 4 plugin. Last reviewed 2026-12-15.
+(3.12.1), the Bootstrap fixes (3.11.19), the MooTools advisories and CodeMirror (3.12.4), TinyMCE 8
+as an opt-in editor (3.12.4) and the default of new installations (3.12.5), and Chosen (3.12.5).
+Still open: jQuery, steps 3 and 4 of the MooTools plan, and the future of the TinyMCE 4 plugin. Last
+reviewed 2026-12-15.
+
+**`3.10-dev` (3.11.x) is frozen.** The plans are carried out on `3.12-dev` only. A change goes into
+`3.10-dev` only when someone specifically asks for it there.
 
 **Advisories:** each library's file has an "Advisories" section with the advisories for the version
 the fork ships and their status. [SECURITY.md](../../.github/SECURITY.md) has one summary row per
@@ -37,7 +40,7 @@ depend on it. The JavaScript library upgrades do not, so they can be done in par
 | PHP minimum | 7.1 | Holds back every PHP dependency. Some fixes live only as edits in `libraries/vendor`. | [php-minimum.md](php-minimum.md) | Done in 3.12.0: PHP 8.3, with every vendor fix kept in a fork |
 | paragonie/sodium_compat | 1.17.1 | CVE-2025-69277 (Moderate) | [sodium-compat.md](sodium-compat.md) | Done in 3.12.0: 2.5.2 |
 | symfony/yaml | 2.8.52 | CVE-2026-45304, CVE-2026-45305, CVE-2026-45133 and CVE-2026-109413: parser denial of service | [symfony-yaml.md](symfony-yaml.md) | Done in 3.12.0: 7.4.22; 7.4.25 in 3.12.2 |
-| PHP 8.4 deprecations | 234 implicitly nullable parameters in 102 core files | A deprecation each time those classes load, including every form validation | [implicit-nullable.md](implicit-nullable.md) | `?Type $x = null` everywhere: done on `3.12-dev` in 3.12.1; `3.10-dev` still open |
+| PHP 8.4 deprecations | 234 implicitly nullable parameters in 102 core files | A deprecation each time those classes load, including every form validation | [implicit-nullable.md](implicit-nullable.md) | Done in 3.12.1: `?Type $x = null` everywhere |
 | CodeMirror | 5.60.0 | Old 5.x release; CodeMirror 6 is the current major version | [codemirror.md](codemirror.md) | Done in 3.12.4: 5.65.21, and CodeMirror 6 as an optional editor (`codemirror6`) |
 | TinyMCE | 4.5.12 | 19 advisories, including three High-severity XSS issues from June 2026 | [tinymce.md](tinymce.md) | 3.12.4: TinyMCE 8.11.1 as a separate editor (`tinymce8`). 3.12.5: the default for new installations; existing sites enable it in Extensions: Plugins and choose it in Global Configuration |
 | Bootstrap (JavaScript) | 2.3.2 | Seven XSS advisories with no 2.x fix upstream | [bootstrap.md](bootstrap.md) | Done in 3.11.19: fixes patched into 2.3.2 |
@@ -82,7 +85,7 @@ Every plan in this folder follows these rules:
 ## Steps every plan shares
 
 **Branches and pull requests.** Use one branch per library, named `tasks/upgrade-<library>`, and
-one pull request into `3.10-dev`. See [CONTRIBUTING.md](../../.github/CONTRIBUTING.md).
+one pull request into `3.12-dev`. See [CONTRIBUTING.md](../../.github/CONTRIBUTING.md).
 
 **Composer packages.** `libraries/vendor` is committed to the repository. Update one package at a
 time:

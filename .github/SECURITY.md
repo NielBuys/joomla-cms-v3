@@ -86,7 +86,7 @@ Security fixes are made only for the latest release of this fork. Update to it b
 | Releases | Branch | PHP | Security fixes |
 |---|---|---|---|
 | 3.12.x | `3.12-dev` | 8.3 or later, 64-bit only | ✅ Latest release only |
-| 3.11.x | `3.10-dev` | 8.0 or later | ❌ None. 3.11.19, the last 3.11 release, lacks every fix released from 3.12.0 on, including the `sodium_compat` and `symfony/yaml` updates and the fixes of 3.12.2, 3.12.4 and 3.12.5. Update to 3.12 |
+| 3.11.x | `3.10-dev` | 8.0 or later | ❌ None. 3.11.19, the last 3.11 release, lacks every fix released from 3.12.0 on, including the `sodium_compat` and `symfony/yaml` updates and the fixes of 3.12.2, 3.12.4 and 3.12.5. The branch is frozen: a change is made there only when someone specifically asks for it. Update to 3.12 |
 | Older | | | ❌ None |
 
 ## About this fork
